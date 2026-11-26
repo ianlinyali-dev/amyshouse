@@ -1,5 +1,5 @@
 // ==============================================================================
-// MSCP AMY'S HOUSE INVENTORY SYSTEM - BULLETPROOF DEFINITIVE CONTROLLER
+// MSCP AMY'S HOUSE INVENTORY SYSTEM - ISOLATED DEPARTMENT STORES CONTROLLER
 // ==============================================================================
 
 const SUPABASE_URL = 'https://sfrgoujuwmctssszndrs.supabase.co';
@@ -7,8 +7,19 @@ const SUPABASE_ANON_KEY = 'sb_publishable_zm8UZ9x6LlQwr-UdCziZ0g_7DbJvBbq';
 
 document.addEventListener('DOMContentLoaded', async () => {
 
+    // Register Service Worker & Auto-Refresh on New Updates
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW Registration:', err));
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+            reg.onupdatefound = () => {
+                const installing = reg.installing;
+                if (!installing) return;
+                installing.onstatechange = () => {
+                    if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                        window.location.reload();
+                    }
+                };
+            };
+        }).catch(err => console.log('SW Registration:', err));
     }
 
     if (!window.supabase) {
@@ -47,8 +58,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     const appNavTabs = document.getElementById('app-nav-tabs');
     const logoutBtn = document.getElementById('logout-btn');
     const myProfileBtn = document.getElementById('btn-edit-my-profile');
+    const installBtn = document.getElementById('btn-install-pwa');
     const loginForm = document.getElementById('login-form');
     const errorBox = document.getElementById('login-error-box');
+
+    // PWA Install Prompt
+    let deferredPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtn) installBtn.style.display = 'inline-block';
+    });
+    if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') installBtn.style.display = 'none';
+            deferredPrompt = null;
+        });
+    }
 
     // --------------------------------------------------------------------------
     // 1. AUTHENTICATION & ACCESS CONTROL
@@ -100,7 +129,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (err) {
             errorBox.textContent = err.message;
             errorBox.style.display = 'block';
-            submitBtn.textContent = 'Unlock System';
+            submitBtn.textContent = 'Unlock Department Store';
             submitBtn.disabled = false;
         }
     });
@@ -111,7 +140,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.location.reload();
     });
 
-    function initDashboard() {
+    function updateHeaderDisplay() {
+        const isAdmin = currentUserDeptCode === 'AD001';
+        const roleTitle = isAdmin
+            ? 'Executive Admin (Dorothy · All Departments & Oversight)'
+            : currentUserDeptCode === 'AH001'
+            ? "Amy's House Residential Store [AH001]"
+            : `Isolated Department Store [${currentUserDeptCode}]`;
+
+        document.getElementById('user-display-role').textContent = `${currentUserName} · ${roleTitle}`;
+    }
+
+    async function initDashboard() {
         authSection.style.display = 'none';
         dashSection.style.display = 'block';
         appNavTabs.style.display = 'block';
@@ -119,34 +159,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         myProfileBtn.style.display = 'inline-block';
 
         const isAdmin = currentUserDeptCode === 'AD001';
-        const isStorekeeper = currentUserDeptCode === 'ST001';
+        updateHeaderDisplay();
 
-        const roleTitle = isAdmin 
-            ? 'Executive Admin (Dorothy - Supervisory Oversight)' 
-            : isStorekeeper 
-            ? 'Central Storekeeper (Edward - Main Physical Warehouse)' 
-            : currentUserDeptCode === 'AH001'
-            ? 'Amy\'s House Officer (Dotty - Residential Department)'
-            : `Department Operator [${currentUserDeptCode}]`;
-
-        document.getElementById('user-display-role').textContent = `${currentUserName} · ${roleTitle}`;
+        document.getElementById('nav-btn-donations').style.display = 'flex';
+        document.getElementById('nav-btn-donors').style.display = 'flex';
 
         if (isAdmin) {
             document.getElementById('nav-btn-accounts').style.display = 'flex';
-            document.getElementById('nav-btn-donations').style.display = 'flex';
-            document.getElementById('nav-btn-donors').style.display = 'flex';
             document.getElementById('admin-org-summary-bar').style.display = 'grid';
         } else {
             document.getElementById('nav-btn-accounts').style.display = 'none';
-            document.getElementById('nav-btn-donations').style.display = 'none';
-            document.getElementById('nav-btn-donors').style.display = 'none';
             document.getElementById('admin-org-summary-bar').style.display = 'none';
         }
 
         setupTabNavigation();
         wireAllModalButtons();
-        loadMasterMetadata();
         setupFilters();
+        await loadMasterMetadata();
         refreshAllViews();
     }
 
@@ -158,8 +187,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         safeClick('btn-open-new-donor-modal', () => openDonorEditor());
         safeClick('btn-open-add-donor', () => openDonorEditor());
         safeClick('btn-open-asset-modal', () => {
-            // Ensure department is preselected for department officers
-            if (currentUserDeptCode !== 'AD001' && currentUserDeptCode !== 'ST001') {
+            if (currentUserDeptCode !== 'AD001') {
                 const myDept = cachedDepts.find(d => d.dept_code === currentUserDeptCode);
                 if (myDept) document.getElementById('asset_dept_id').value = myDept.id;
             }
@@ -169,7 +197,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         safeClick('btn-open-request-modal', () => showModal('modal-raise-request'));
         safeClick('btn-edit-my-profile', () => {
             document.getElementById('my_profile_name').value = currentUserName;
-            document.getElementById('my_profile_dept').value = `${currentUserDeptCode} (${currentUserEmail})`;
+            document.getElementById('my_profile_dept').value = currentUserDeptCode;
             showModal('modal-my-profile');
         });
 
@@ -223,8 +251,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const drawer = document.getElementById('action-centre-drawer');
             const isHidden = drawer.classList.contains('hidden');
             drawer.classList.toggle('hidden', !isHidden);
-            document.getElementById('btn-toggle-action-centre').innerHTML = isHidden 
-                ? '<span>▲ Collapse</span>' 
+            document.getElementById('btn-toggle-action-centre').innerHTML = isHidden
+                ? '<span>▲ Collapse</span>'
                 : '<span>▼ Review Items</span>';
         });
 
@@ -251,6 +279,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (el) el.classList.add('hidden');
     }
 
+    document.getElementById('form-my-profile').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const newName = document.getElementById('my_profile_name').value.trim();
+        if (!newName) return;
+        currentUserName = newName;
+        sessionStorage.setItem('staff_name', newName);
+        updateHeaderDisplay();
+        hideModal('modal-my-profile');
+        alert(`Operator name updated to ${newName}.`);
+    });
+
     // --------------------------------------------------------------------------
     // 3. ACTION CENTRE ALERTS
     // --------------------------------------------------------------------------
@@ -259,7 +298,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const pillsContainer = document.getElementById('action-centre-summary-pills');
 
         let query = supabase.from('action_centre_alerts').select('*');
-        if (currentUserDeptCode !== 'AD001' && currentUserDeptCode !== 'ST001') {
+        if (currentUserDeptCode !== 'AD001') {
             query = query.eq('dept_code', currentUserDeptCode);
         }
 
@@ -278,7 +317,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const lowCount = alerts.filter(a => a.alert_type === 'LOW_STOCK').length;
 
         pillsContainer.innerHTML = `
-            ${reqCount > 0 ? `<span class="bg-blue-600 text-white font-bold px-2 py-0.5 rounded-full">🔔 ${reqCount} Requisition${reqCount > 1 ? 's' : ''}</span>` : ''}
+            ${reqCount > 0 ? `<span class="bg-blue-600 text-white font-bold px-2 py-0.5 rounded-full">🔔 ${reqCount} Request${reqCount > 1 ? 's' : ''}</span>` : ''}
             ${expiredCount > 0 ? `<span class="bg-red-600 text-white font-bold px-2 py-0.5 rounded-full">🔴 ${expiredCount} Expired</span>` : ''}
             ${soonCount > 0 ? `<span class="bg-amber-100 text-amber-900 border border-amber-300 font-semibold px-2 py-0.5 rounded-full">🟡 ${soonCount} Expiring Soon</span>` : ''}
             ${lowCount > 0 ? `<span class="bg-orange-100 text-orange-900 border border-orange-300 font-semibold px-2 py-0.5 rounded-full">🟠 ${lowCount} Low / Out</span>` : ''}
@@ -288,7 +327,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     window.filterActionCentre = (type) => {
-        document.querySelectorAll('.ac-filter-btn').forEach(btn => btn.classList.remove('bg-gray-200', 'font-semibold'));
         renderActionCentreDrawer(type);
     };
 
@@ -308,11 +346,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             return `
                 <div class="py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
                         <span class="px-2 py-0.5 rounded text-[10px] font-bold ${
                             isReq ? 'bg-blue-600 text-white' :
-                            isExpired ? 'bg-red-600 text-white' : 
-                            isLow ? 'bg-orange-100 text-orange-900' : 
+                            isExpired ? 'bg-red-600 text-white' :
+                            isLow ? 'bg-orange-100 text-orange-900' :
                             'bg-amber-100 text-amber-900'
                         }">
                             ${a.alert_type}
@@ -322,10 +360,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <span class="text-xs text-gray-600">${a.alert_message}</span>
                     </div>
                     <div>
-                        ${isReq ? 
+                        ${isReq ?
                             `<button onclick="window.viewRequisitionsTab()" class="text-xs font-semibold px-2.5 py-1 rounded bg-blue-700 hover:bg-blue-800 text-white">Review Request</button>` :
-                            `<button onclick="window.handleActionCentreAlert('${a.item_id}', '${a.item_name}', '${isExpired ? 'Spoilage or Loss' : isLow ? 'Purchase' : 'Weekly Supply'}')" class="text-xs font-semibold px-2.5 py-1 rounded transition ${isExpired ? 'bg-red-700 hover:bg-red-800 text-white' : 'bg-[#0b3b2c] hover:bg-[#07281c] text-white'}">
-                                ${isExpired ? 'Write off Spoilage' : isLow ? 'Order More' : 'Prioritize (FIFO)'}
+                            `<button onclick="window.handleActionCentreAlert('${a.item_id}', '${a.dept_code}', '${isExpired ? 'Spoilage or Loss' : isLow ? 'Purchase' : 'Department Consumption'}')" class="text-xs font-semibold px-2.5 py-1 rounded transition ${isExpired ? 'bg-red-700 hover:bg-red-800 text-white' : 'bg-[#0b3b2c] hover:bg-[#07281c] text-white'}">
+                                ${isExpired ? 'Write off Spoilage' : isLow ? 'Restock / Purchase' : 'Use First (FIFO)'}
                             </button>`
                         }
                     </div>
@@ -338,17 +376,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.querySelector('[data-tab="tab-requests"]').click();
     };
 
-    window.handleActionCentreAlert = (itemId, itemName, recommendedMovement) => {
+    window.handleActionCentreAlert = (itemId, deptCode, recommendedMovement) => {
         document.querySelector('[data-tab="tab-move"]').click();
         document.getElementById('movement_type').value = recommendedMovement;
         document.getElementById('movement_type').dispatchEvent(new Event('change'));
 
+        const dept = cachedDepts.find(d => d.dept_code === deptCode);
+        if (dept && currentUserDeptCode === 'AD001') {
+            document.getElementById('department_id').value = dept.id;
+        }
+
         const item = cachedItems.find(i => i.id === itemId);
         if (item) {
             document.getElementById('item_search_input').value = `${item.name} (${item.unit})`;
-            document.getElementById('item_id').value = item.id;
+            applySelectedItemDetails(item);
         }
-        document.getElementById('reason').value = `Action Centre: Action for ${itemName}`;
     };
 
     // --------------------------------------------------------------------------
@@ -379,13 +421,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // --------------------------------------------------------------------------
-    // 5. MASTER DATA LOADER
+    // 5. MASTER DATA LOADER & DYNAMIC ITEM NATURE + PRICE AUTO-FILL
     // --------------------------------------------------------------------------
     async function loadMasterMetadata() {
         try {
             const [{ data: items }, { data: depts }, { data: donors }] = await Promise.all([
                 supabase.from('items').select('*').order('name'),
-                supabase.from('departments').select('*').order('name'),
+                supabase.from('departments').select('*').eq('is_active', true).order('dept_code'),
                 supabase.from('donors').select('*').order('name')
             ]);
 
@@ -402,92 +444,139 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function populateDropdowns() {
         const deptSelect = document.getElementById('department_id');
-        const transferDestSelect = document.getElementById('transfer_dest_dept_id');
-        const batchDestSelect = document.getElementById('batch_dest_dept_id');
+        const batchDeptSelect = document.getElementById('batch_dept_id');
         const assetDeptSelect = document.getElementById('asset_dept_id');
+        const donorDeptSelect = document.getElementById('donor_dept_id');
         const newStaffDeptSelect = document.getElementById('new_staff_dept');
         const editStaffDeptSelect = document.getElementById('edit_staff_dept');
-        const filterStockDept = document.getElementById('filter-stock-dept');
-        const filterLedgerDept = document.getElementById('filter-ledger-dept');
-        const filterAssetsDept = document.getElementById('filter-assets-dept');
 
-        const storeDept = cachedDepts.find(d => d.dept_code === 'ST001');
-        const storeDeptId = storeDept ? storeDept.id : '';
+        const filterSelectIds = [
+            'filter-stock-dept',
+            'filter-ledger-dept',
+            'filter-assets-dept',
+            'filter-donations-dept',
+            'filter-donors-dept',
+            'filter-replenish-dept',
+            'filter-requests-dept'
+        ];
 
-        // Actual storage locations (Excludes supervisory AD001, includes AH001)
-        const actualStorageDepts = cachedDepts.filter(d => d.dept_code !== 'AD001');
+        const isAdmin = currentUserDeptCode === 'AD001';
+        const storeDepts = cachedDepts.filter(d => d.dept_code !== 'ST001');
 
-        const recipientDeptOptions = '<option value="">Select Destination Department...</option>' + 
-            actualStorageDepts.filter(d => d.dept_code !== 'ST001')
-                              .map(d => `<option value="${d.id}">${d.name} (${d.dept_code})</option>`).join('');
+        if (isAdmin) {
+            const deptFormOptions = storeDepts.map(d => `<option value="${d.id}">${d.name} (${d.dept_code})</option>`).join('');
+            [deptSelect, batchDeptSelect, assetDeptSelect, donorDeptSelect].forEach(sel => {
+                if (!sel) return;
+                const prev = sel.value;
+                sel.innerHTML = deptFormOptions;
+                sel.disabled = false;
+                if (prev && storeDepts.some(d => d.id === prev)) {
+                    sel.value = prev;
+                } else {
+                    const ah = storeDepts.find(d => d.dept_code === 'AH001');
+                    if (ah) sel.value = ah.id;
+                }
+            });
 
-        transferDestSelect.innerHTML = recipientDeptOptions;
-        if (batchDestSelect) batchDestSelect.innerHTML = recipientDeptOptions;
+            const filterOptions = '<option value="ALL">All Departments (Whole Organization)</option>' +
+                storeDepts.map(d => `<option value="${d.dept_code}">${d.name} (${d.dept_code})</option>`).join('');
 
-        // Populate asset department options
-        assetDeptSelect.innerHTML = actualStorageDepts.map(d => `<option value="${d.id}">${d.name} (${d.dept_code})</option>`).join('');
-
-        if (currentUserDeptCode === 'AD001' || currentUserDeptCode === 'ST001') {
-            deptSelect.innerHTML = `<option value="${storeDeptId}">Central Store (Main Warehouse)</option>` + 
-                actualStorageDepts.filter(d => d.dept_code !== 'ST001')
-                                  .map(d => `<option value="${d.id}">${d.name} (${d.dept_code})</option>`).join('');
-            deptSelect.disabled = false;
-            assetDeptSelect.disabled = false;
-
-            const filterOptions = '<option value="ALL">All Storage Locations</option>' + 
-                actualStorageDepts.map(d => `<option value="${d.dept_code}">${d.name}</option>`).join('');
-
-            filterStockDept.innerHTML = filterOptions;
-            filterLedgerDept.innerHTML = filterOptions;
-            filterAssetsDept.innerHTML = filterOptions;
+            filterSelectIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value || 'ALL';
+                el.innerHTML = filterOptions;
+                el.value = prev;
+                el.disabled = false;
+            });
         } else {
-            const myDept = cachedDepts.find(d => d.dept_code === currentUserDeptCode);
+            const myDept = storeDepts.find(d => d.dept_code === currentUserDeptCode);
             if (myDept) {
-                deptSelect.innerHTML = `<option value="${myDept.id}">${myDept.name} (${myDept.dept_code})</option>`;
-                deptSelect.disabled = true;
+                const lockedOpt = `<option value="${myDept.id}">${myDept.name} (${myDept.dept_code})</option>`;
+                [deptSelect, batchDeptSelect, assetDeptSelect, donorDeptSelect].forEach(sel => {
+                    if (!sel) return;
+                    sel.innerHTML = lockedOpt;
+                    sel.value = myDept.id;
+                    sel.disabled = true;
+                });
 
-                // Department users are locked to their own department in asset creation
-                assetDeptSelect.value = myDept.id;
-                assetDeptSelect.disabled = true;
-
-                filterStockDept.innerHTML = `<option value="${myDept.dept_code}">${myDept.name}</option>`;
-                filterStockDept.disabled = true;
-
-                filterLedgerDept.innerHTML = `<option value="${myDept.dept_code}">${myDept.name}</option>`;
-                filterLedgerDept.disabled = true;
-
-                filterAssetsDept.innerHTML = `<option value="${myDept.dept_code}">${myDept.name}</option>`;
-                filterAssetsDept.disabled = true;
+                const lockedFilterOpt = `<option value="${myDept.dept_code}">${myDept.name} (${myDept.dept_code})</option>`;
+                filterSelectIds.forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.innerHTML = lockedFilterOpt;
+                    el.value = myDept.dept_code;
+                    el.disabled = true;
+                });
             }
         }
 
-        if (newStaffDeptSelect) newStaffDeptSelect.innerHTML = cachedDepts.map(d => `<option value="${d.dept_code}">${d.name} (${d.dept_code})</option>`).join('');
-        if (editStaffDeptSelect) editStaffDeptSelect.innerHTML = cachedDepts.map(d => `<option value="${d.dept_code}">${d.name} (${d.dept_code})</option>`).join('');
+        if (newStaffDeptSelect) newStaffDeptSelect.innerHTML = storeDepts.map(d => `<option value="${d.dept_code}">${d.name} (${d.dept_code})</option>`).join('');
+        if (editStaffDeptSelect) editStaffDeptSelect.innerHTML = storeDepts.map(d => `<option value="${d.dept_code}">${d.name} (${d.dept_code})</option>`).join('');
     }
 
     function populateSearchableComboboxes() {
         const itemsDatalist = document.getElementById('items-datalist');
         itemsDatalist.innerHTML = cachedItems.map(i => `<option data-id="${i.id}" value="${i.name} (${i.unit})"></option>`).join('');
 
+        const activeDeptId = document.getElementById('department_id').value;
+        const visibleDonors = (currentUserDeptCode === 'AD001')
+            ? cachedDonors.filter(dn => !dn.department_id || dn.department_id === activeDeptId)
+            : cachedDonors;
+
         const donorsDatalist = document.getElementById('donors-datalist');
-        donorsDatalist.innerHTML = cachedDonors.map(dn => `<option data-id="${dn.id || dn.donor_id}" value="[${dn.donor_code || 'DNR'}] ${dn.name || dn.donor_name}"></option>`).join('');
+        donorsDatalist.innerHTML = visibleDonors.map(dn => `<option data-id="${dn.id || dn.donor_id}" value="[${dn.donor_code || 'DNR'}] ${dn.name || dn.donor_name}"></option>`).join('');
+    }
+
+    function applySelectedItemDetails(matched) {
+        const itemIdInput = document.getElementById('item_id');
+        const hint = document.getElementById('item-current-price-hint');
+        const priceInput = document.getElementById('unit_price');
+        const natureTag = document.getElementById('item-nature-tag');
+        const availHint = document.getElementById('item-avail-hint');
+        const expiryField = document.getElementById('item-expiry-field');
+        const bookFields = document.getElementById('item-book-fields');
+
+        if (!matched) {
+            itemIdInput.value = '';
+            hint.textContent = '';
+            natureTag.textContent = '';
+            availHint.textContent = '';
+            priceInput.value = '';
+            expiryField.style.display = 'block';
+            bookFields.style.display = 'none';
+            return;
+        }
+
+        itemIdInput.value = matched.id;
+
+        // Always auto-fill price unconditionally when a new item is selected
+        const price = Number(matched.last_purchase_price || matched.standard_cost || 0);
+        hint.textContent = `Standard: KES ${price}`;
+        priceInput.value = price;
+
+        const nature = matched.item_nature || (matched.is_perishable ? 'perishable' : 'non_perishable');
+        const natureLabels = {
+            perishable: '🍅 Perishable / Food',
+            non_perishable: '🧴 Non-Perishable',
+            book: '📚 Book / Publication'
+        };
+        natureTag.textContent = natureLabels[nature] || nature;
+
+        expiryField.style.display = (nature === 'perishable') ? 'block' : 'none';
+        if (nature !== 'perishable') document.getElementById('expiry_date').value = '';
+        bookFields.style.display = (nature === 'book') ? 'grid' : 'none';
+
+        const selectedDeptId = document.getElementById('department_id').value;
+        const bal = cachedBalances.find(b => b.item_id === matched.id && b.department_id === selectedDeptId);
+        const avail = bal ? Number(bal.balance) : 0;
+        availHint.textContent = `Available in store: ${avail} ${matched.unit}`;
     }
 
     document.getElementById('item_search_input').addEventListener('input', (e) => {
-        const val = e.target.value.trim();
-        const matched = cachedItems.find(i => `${i.name} (${i.unit})`.toLowerCase() === val.toLowerCase() || i.name.toLowerCase() === val.toLowerCase());
-        const hint = document.getElementById('item-current-price-hint');
-        const priceInput = document.getElementById('unit_price');
-
-        if (matched) {
-            document.getElementById('item_id').value = matched.id;
-            const price = matched.last_purchase_price || matched.standard_cost || 0;
-            hint.textContent = `Standard: KES ${price}`;
-            if (!priceInput.value) priceInput.value = price;
-        } else {
-            document.getElementById('item_id').value = '';
-            hint.textContent = '';
-        }
+        const val = e.target.value.trim().toLowerCase();
+        const matched = cachedItems.find(i => `${i.name} (${i.unit})`.toLowerCase() === val || i.name.toLowerCase() === val);
+        applySelectedItemDetails(matched);
     });
 
     document.getElementById('donor_search_input').addEventListener('input', (e) => {
@@ -501,7 +590,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (matched) {
             document.getElementById('donor_id').value = matched.id || matched.donor_id;
-            infoDiv.textContent = `Code: ${matched.donor_code} | Phone: ${matched.phone_number || 'N/A'}`;
+            infoDiv.textContent = `Code: ${matched.donor_code || 'DNR'} | Phone: ${matched.phone_number || 'N/A'}`;
         } else {
             document.getElementById('donor_id').value = '';
             infoDiv.textContent = '';
@@ -524,7 +613,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             else if (dept.dept_code === 'ES001') prefix = 'ES';
             else if (dept.dept_code === 'EE001') prefix = 'EE';
             else if (dept.dept_code === 'FN001') prefix = 'FN';
-            else if (dept.dept_code === 'AH001' || dept.dept_code === 'ST001') prefix = 'AH';
+            else prefix = 'AH';
         }
 
         const { data: refNum, error } = await supabase.rpc('get_next_donation_ref', { dept_prefix: prefix });
@@ -533,41 +622,45 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    document.getElementById('department_id').addEventListener('change', checkAndGenerateDonationRef);
+    document.getElementById('department_id').addEventListener('change', () => {
+        checkAndGenerateDonationRef();
+        populateSearchableComboboxes();
+        const itemId = document.getElementById('item_id').value;
+        if (itemId) {
+            const matched = cachedItems.find(i => i.id === itemId);
+            if (matched) applySelectedItemDetails(matched);
+        }
+    });
 
     document.getElementById('movement_type').addEventListener('change', async (e) => {
         const val = e.target.value;
         const donationFields = document.getElementById('donation-fields');
-        const transferFields = document.getElementById('transfer-destination-fields');
         const directionSelect = document.getElementById('direction');
 
         donationFields.style.display = val.startsWith('Donation') ? 'block' : 'none';
-        transferFields.style.display = val === 'Transfer to Department' ? 'block' : 'none';
 
         if (val.startsWith('Donation')) {
             directionSelect.value = 'In';
             await checkAndGenerateDonationRef();
-        } else if (['Purchase', 'Farm Produce'].includes(val)) {
+        } else if (['Purchase', 'Farm Produce', 'Opening Balance'].includes(val)) {
             directionSelect.value = 'In';
-        } else {
+        } else if (val) {
             directionSelect.value = 'Out';
         }
     });
 
     // --------------------------------------------------------------------------
-    // 7. RECORD SINGLE STOCK MOVEMENT
+    // 7. RECORD SINGLE STOCK MOVEMENT (ISOLATED PER DEPARTMENT)
     // --------------------------------------------------------------------------
     document.getElementById('movement-form').addEventListener('submit', async (e) => {
         e.preventDefault();
 
         const moveType = document.getElementById('movement_type').value;
         const isDonation = moveType.startsWith('Donation');
-        const isTransfer = moveType === 'Transfer to Department';
 
         const itemId = toValidUUID(document.getElementById('item_id').value);
         const deptId = toValidUUID(document.getElementById('department_id').value);
         const donorId = toValidUUID(document.getElementById('donor_id').value);
-        const destDeptId = toValidUUID(document.getElementById('transfer_dest_dept_id').value);
 
         if (!itemId) {
             alert('Please type and select a valid item from the catalogue list.');
@@ -576,13 +669,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         if (!deptId) {
-            alert('Please select a valid source department.');
+            alert('Please select a valid department storeroom.');
             document.getElementById('department_id').focus();
-            return;
-        }
-
-        if (isTransfer && !destDeptId) {
-            alert('Please select the Destination Department for this transfer.');
             return;
         }
 
@@ -591,7 +679,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const unitPrice = parseFloat(document.getElementById('unit_price').value) || 0;
         const totalCost = unitPrice * quantity;
         const reasonText = document.getElementById('reason').value.trim();
-        const recipientName = document.getElementById('recipient_name').value.trim();
 
         if (direction === 'Out') {
             const { data: balanceCheck } = await supabase
@@ -602,15 +689,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                 .maybeSingle();
 
             const currentAvailable = balanceCheck ? Number(balanceCheck.balance) : 0;
-            const itemUnit = balanceCheck ? balanceCheck.unit : '';
-            const itemName = balanceCheck ? balanceCheck.item_name : 'Item';
-            const deptName = balanceCheck ? balanceCheck.department_name : 'Storeroom';
+            const matchedItem = cachedItems.find(i => i.id === itemId);
+            const itemUnit = balanceCheck ? balanceCheck.unit : (matchedItem?.unit || '');
+            const itemName = balanceCheck ? balanceCheck.item_name : (matchedItem?.name || 'Item');
+            const deptName = balanceCheck ? balanceCheck.department_name : (cachedDepts.find(d => d.id === deptId)?.name || 'Department');
 
             if (quantity > currentAvailable) {
                 const deficit = (quantity - currentAvailable).toFixed(2);
                 document.getElementById('blocked-stock-details').innerHTML = `
                     <div><strong>Commodity:</strong> ${itemName}</div>
-                    <div><strong>Requested:</strong> ${quantity} ${itemUnit}</div>
+                    <div><strong>Requested Outflow:</strong> ${quantity} ${itemUnit}</div>
                     <div><strong>Available in ${deptName}:</strong> ${currentAvailable} ${itemUnit}</div>
                     <div class="text-red-700 font-bold">Deficit: -${deficit} ${itemUnit}</div>
                 `;
@@ -624,6 +712,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         saveBtn.textContent = 'Saving Movement...';
 
         try {
+            const matchedItem = cachedItems.find(i => i.id === itemId);
+            const nature = matchedItem?.item_nature || 'non_perishable';
+
             const payload = {
                 item_id: itemId,
                 department_id: deptId,
@@ -634,11 +725,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 total_cost: totalCost,
                 reason_category: document.getElementById('reason_category').value || null,
                 people_count: parseInt(document.getElementById('people_count').value) || null,
-                reason: reasonText || (isTransfer ? `Issue to ${cachedDepts.find(d => d.id === destDeptId)?.name}` : null),
+                reason: reasonText || null,
                 notes: reasonText || null,
-                recipient_name: recipientName || null,
-                transfer_to_dept_id: isTransfer ? destDeptId : null,
-                expiry_date: document.getElementById('expiry_date').value || null,
+                expiry_date: (nature === 'perishable' && document.getElementById('expiry_date').value) ? document.getElementById('expiry_date').value : null,
+                book_genre: (nature === 'book') ? (document.getElementById('book_genre').value || null) : null,
+                book_code: (nature === 'book') ? (document.getElementById('book_code').value.trim() || null) : null,
                 performed_by_name: currentUserName,
                 performed_by_email: currentUserEmail,
                 performed_by_dept: currentUserDeptCode,
@@ -651,29 +742,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             const { error } = await supabase.from('stock_movements').insert([payload]);
             if (error) throw error;
 
-            if (isTransfer) {
-                const destinationPayload = {
-                    item_id: itemId,
-                    department_id: destDeptId,
-                    movement_type: 'Transfer to Department',
-                    direction: 'In',
-                    quantity: quantity,
-                    unit_price: unitPrice,
-                    total_cost: totalCost,
-                    reason: `Received from ${cachedDepts.find(d => d.id === deptId)?.name} (Collected by ${recipientName || 'Staff'})`,
-                    performed_by_name: currentUserName,
-                    performed_by_email: currentUserEmail,
-                    performed_by_dept: currentUserDeptCode
-                };
-                await supabase.from('stock_movements').insert([destinationPayload]);
-            }
-
-            alert(isTransfer ? 'Transfer completed! Stock issued to department.' : 'Movement saved successfully!');
+            alert('Movement saved successfully!');
             document.getElementById('movement-form').reset();
-            document.getElementById('item_id').value = '';
-            document.getElementById('donor_id').value = '';
+            applySelectedItemDetails(null);
             document.getElementById('donation-fields').style.display = 'none';
-            document.getElementById('transfer-destination-fields').style.display = 'none';
+            populateDropdowns();
 
             await loadMasterMetadata();
             refreshAllViews();
@@ -686,7 +759,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // --------------------------------------------------------------------------
-    // 8. MULTI-ITEM BATCH DISTRIBUTION
+    // 8. MULTI-ITEM BATCH ENTRY (ISOLATED PER DEPARTMENT)
     // --------------------------------------------------------------------------
     function addBatchRow() {
         const tbody = document.getElementById('batch-items-table-body');
@@ -698,6 +771,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             </td>
             <td class="p-2 font-mono text-gray-500 batch-item-avail">—</td>
             <td class="p-2">
+                <input type="number" step="0.01" min="0" placeholder="KES" class="w-24 p-1.5 border rounded text-xs font-mono batch-item-price">
+            </td>
+            <td class="p-2">
                 <input type="number" step="0.1" min="0.1" placeholder="Qty" class="w-24 p-1.5 border rounded text-xs font-bold text-[#0b3b2c] batch-item-qty">
             </td>
             <td class="p-2 text-right">
@@ -707,26 +783,36 @@ document.addEventListener('DOMContentLoaded', async () => {
         tbody.appendChild(tr);
 
         const input = tr.querySelector('.batch-item-input');
-        input.addEventListener('input', (e) => {
-            const val = e.target.value.trim().toLowerCase();
-            const matched = cachedItems.find(i => `${i.name} (${i.unit})`.toLowerCase() === val || i.name.toLowerCase() === val);
-            const availCell = tr.querySelector('.batch-item-avail');
-            if (matched) {
-                tr.dataset.itemId = matched.id;
-                const balanceRec = cachedBalances.find(b => b.item_id === matched.id && b.dept_code === 'ST001');
-                const qty = balanceRec ? Number(balanceRec.balance) : 0;
-                availCell.textContent = `${qty} ${matched.unit}`;
-                availCell.dataset.avail = qty;
-                if (qty <= 0) availCell.classList.add('text-red-600');
-            } else {
-                tr.dataset.itemId = '';
-                availCell.textContent = '—';
-                availCell.dataset.avail = 0;
-            }
-        });
-
+        input.addEventListener('input', () => refreshSingleBatchRow(tr));
         window.updateBatchCount();
     }
+
+    function refreshSingleBatchRow(tr) {
+        const val = tr.querySelector('.batch-item-input').value.trim().toLowerCase();
+        const matched = cachedItems.find(i => `${i.name} (${i.unit})`.toLowerCase() === val || i.name.toLowerCase() === val);
+        const availCell = tr.querySelector('.batch-item-avail');
+        const priceInput = tr.querySelector('.batch-item-price');
+        const targetDeptId = document.getElementById('batch_dept_id').value;
+
+        if (matched) {
+            tr.dataset.itemId = matched.id;
+            const balanceRec = cachedBalances.find(b => b.item_id === matched.id && b.department_id === targetDeptId);
+            const qty = balanceRec ? Number(balanceRec.balance) : 0;
+            availCell.textContent = `${qty} ${matched.unit}`;
+            availCell.dataset.avail = qty;
+            availCell.classList.toggle('text-red-600', qty <= 0);
+            priceInput.value = Number(matched.last_purchase_price || matched.standard_cost || 0);
+        } else {
+            tr.dataset.itemId = '';
+            availCell.textContent = '—';
+            availCell.dataset.avail = 0;
+            priceInput.value = '';
+        }
+    }
+
+    document.getElementById('batch_dept_id').addEventListener('change', () => {
+        document.querySelectorAll('.batch-row').forEach(refreshSingleBatchRow);
+    });
 
     window.updateBatchCount = () => {
         const count = document.querySelectorAll('.batch-row').length;
@@ -734,61 +820,47 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     async function submitBatchDistribution() {
-        const destDeptId = toValidUUID(document.getElementById('batch_dest_dept_id').value);
+        const targetDeptId = toValidUUID(document.getElementById('batch_dept_id').value);
         const moveType = document.getElementById('batch_movement_type').value;
-        const recipient = document.getElementById('batch_recipient_name').value.trim();
+        const staffNote = document.getElementById('batch_recipient_name').value.trim();
+        const direction = (moveType === 'Purchase') ? 'In' : 'Out';
 
-        if (!destDeptId) return alert('Please select the receiving department for this batch.');
-        if (!recipient) return alert('Please enter the name of the staff member collecting this batch.');
+        if (!targetDeptId) return alert('Please select the department store for this batch.');
 
         const rows = document.querySelectorAll('.batch-row');
         if (!rows.length) return alert('Please add at least one item row to the batch.');
 
         const batchRef = `BATCH-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(100 + Math.random() * 900)}`;
+        const deptObj = cachedDepts.find(d => d.id === targetDeptId);
         const movementsToInsert = [];
-
-        const storeDept = cachedDepts.find(d => d.dept_code === 'ST001');
-        const storeDeptId = storeDept ? storeDept.id : '';
 
         for (const row of rows) {
             const itemId = toValidUUID(row.dataset.itemId);
             const qty = parseFloat(row.querySelector('.batch-item-qty').value);
+            const unitPrice = parseFloat(row.querySelector('.batch-item-price').value) || 0;
             const avail = parseFloat(row.querySelector('.batch-item-avail').dataset.avail || 0);
 
             if (!itemId || isNaN(qty) || qty <= 0) {
-                alert('Please ensure all commodity rows have a valid item and quantity selected.');
+                alert('Please ensure all rows have a valid item and quantity.');
                 return;
             }
 
-            if (qty > avail) {
-                alert(`Cannot issue ${qty} units. Only ${avail} available in Central Store for one of the selected items. Please restock first.`);
+            if (direction === 'Out' && qty > avail) {
+                alert(`Cannot consume/issue ${qty} units. Only ${avail} available in ${deptObj?.name || 'store'}.`);
                 return;
             }
 
             movementsToInsert.push({
                 item_id: itemId,
-                department_id: storeDeptId,
+                department_id: targetDeptId,
                 movement_type: moveType,
-                direction: 'Out',
+                direction: direction,
                 quantity: qty,
-                recipient_name: recipient,
-                transfer_to_dept_id: destDeptId,
+                unit_price: unitPrice,
+                total_cost: unitPrice * qty,
+                recipient_name: staffNote || currentUserName,
                 batch_ref: batchRef,
-                reason: `Batch distribution (${batchRef}) issued to ${cachedDepts.find(d => d.id === destDeptId)?.name}`,
-                performed_by_name: currentUserName,
-                performed_by_email: currentUserEmail,
-                performed_by_dept: currentUserDeptCode
-            });
-
-            movementsToInsert.push({
-                item_id: itemId,
-                department_id: destDeptId,
-                movement_type: moveType,
-                direction: 'In',
-                quantity: qty,
-                recipient_name: recipient,
-                batch_ref: batchRef,
-                reason: `Batch receipt (${batchRef}) collected by ${recipient}`,
+                reason: `Batch (${batchRef})${staffNote ? ' · ' + staffNote : ''}`,
                 performed_by_name: currentUserName,
                 performed_by_email: currentUserEmail,
                 performed_by_dept: currentUserDeptCode
@@ -797,13 +869,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const submitBtn = document.getElementById('btn-submit-batch-distribution');
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Saving Batch Distribution...';
+        submitBtn.textContent = 'Saving Batch...';
 
         try {
             const { error } = await supabase.from('stock_movements').insert(movementsToInsert);
             if (error) throw error;
 
-            alert(`Batch ${batchRef} successfully issued to department! All items updated.`);
+            alert(`Batch ${batchRef} saved cleanly to ${deptObj?.name || 'department'}!`);
             document.getElementById('batch-items-table-body').innerHTML = '';
             document.getElementById('batch_recipient_name').value = '';
             window.updateBatchCount();
@@ -820,17 +892,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // --------------------------------------------------------------------------
-    // 9. REQUISITION PIPELINE (ALIGNED WITH 'TOP-UP' AND TRANSFER TYPES)
+    // 9. PROCUREMENT REQUESTS PIPELINE (DEPARTMENT -> ADMIN PURCHASE APPROVAL)
     // --------------------------------------------------------------------------
     document.getElementById('form-raise-request').addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        let reqDeptId = null;
-        if (currentUserDeptCode !== 'AD001' && currentUserDeptCode !== 'ST001') {
-            reqDeptId = cachedDepts.find(d => d.dept_code === currentUserDeptCode)?.id;
-        } else {
-            reqDeptId = cachedDepts.find(d => d.dept_code === 'AH001')?.id;
-        }
+        const reqDeptId = (currentUserDeptCode !== 'AD001')
+            ? cachedDepts.find(d => d.dept_code === currentUserDeptCode)?.id
+            : toValidUUID(document.getElementById('department_id').value) || cachedDepts.find(d => d.dept_code === 'AH001')?.id;
 
         if (!reqDeptId) return alert('Department could not be identified.');
 
@@ -846,19 +915,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         });
 
-        if (!itemsToRequest.length) return alert('Please add at least one item and quantity to your requisition.');
+        if (!itemsToRequest.length) return alert('Please add at least one item and quantity to your request.');
 
         const requestPayload = {
             requesting_dept_id: reqDeptId,
             requested_by_name: currentUserName,
             pickup_date: document.getElementById('req_pickup_date').value,
             urgency: document.getElementById('req_urgency').value,
-            purpose: document.getElementById('req_purpose').value.trim() || 'Department requisition',
+            purpose: document.getElementById('req_purpose').value.trim() || 'Department procurement request',
             status: 'Pending'
         };
 
         const { data: requestRec, error: reqError } = await supabase.from('stock_requests').insert([requestPayload]).select().single();
-        if (reqError) return alert('Error creating requisition: ' + reqError.message);
+        if (reqError) return alert('Error creating request: ' + reqError.message);
 
         const itemPayloads = itemsToRequest.map(item => ({
             request_id: requestRec.id,
@@ -868,7 +937,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         await supabase.from('stock_request_items').insert(itemPayloads);
 
-        alert(`Requisition ${requestRec.request_code} successfully submitted to Central Store!`);
+        alert(`Procurement Request ${requestRec.request_code || ''} submitted for Admin review!`);
         document.getElementById('form-raise-request').reset();
         hideModal('modal-raise-request');
         loadRequisitions();
@@ -877,9 +946,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     async function loadRequisitions() {
         const tbody = document.getElementById('requests-table-body');
-        let query = supabase.from('stock_requests').select('*, departments(name, dept_code), stock_request_items(*, items(name, unit))').order('created_at', { ascending: false });
+        let query = supabase.from('stock_requests').select('*, departments(name, dept_code), stock_request_items(*, items(name, unit, standard_cost, last_purchase_price))').order('created_at', { ascending: false });
 
-        if (currentUserDeptCode !== 'AD001' && currentUserDeptCode !== 'ST001') {
+        if (currentUserDeptCode !== 'AD001') {
             const myDept = cachedDepts.find(d => d.dept_code === currentUserDeptCode);
             if (myDept) query = query.eq('requesting_dept_id', myDept.id);
         }
@@ -891,20 +960,31 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         cachedRequests = data || [];
-        if (!cachedRequests.length) {
-            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-400">No requisitions submitted yet.</td></tr>';
+        renderRequisitionsTable();
+    }
+
+    function renderRequisitionsTable() {
+        const tbody = document.getElementById('requests-table-body');
+        const deptFilter = document.getElementById('filter-requests-dept')?.value || 'ALL';
+        const list = (deptFilter === 'ALL')
+            ? cachedRequests
+            : cachedRequests.filter(r => r.departments?.dept_code === deptFilter);
+
+        if (!list.length) {
+            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-400">No procurement requests submitted yet.</td></tr>';
             return;
         }
 
-        tbody.innerHTML = cachedRequests.map(r => {
+        const canManage = currentUserDeptCode === 'AD001';
+
+        tbody.innerHTML = list.map(r => {
             const isPending = r.status === 'Pending';
-            const itemsList = r.stock_request_items.map(it => `• ${it.items?.name || 'Item'}: <strong>${it.quantity_requested} ${it.items?.unit || ''}</strong>`).join('<br>');
-            const canManage = currentUserDeptCode === 'AD001' || currentUserDeptCode === 'ST001';
+            const itemsList = (r.stock_request_items || []).map(it => `• ${it.items?.name || 'Item'}: <strong>${it.quantity_requested} ${it.items?.unit || ''}</strong>`).join('<br>');
 
             return `
                 <tr class="hover:bg-gray-50 border-b">
-                    <td class="p-2.5 font-mono font-bold text-blue-900">${r.request_code}</td>
-                    <td class="p-2.5 text-xs text-gray-700 font-semibold">${r.departments?.name}</td>
+                    <td class="p-2.5 font-mono font-bold text-blue-900">${r.request_code || 'REQ'}</td>
+                    <td class="p-2.5 text-xs text-gray-700 font-semibold">${r.departments?.name || ''}</td>
                     <td class="p-2.5 text-xs">${r.requested_by_name}</td>
                     <td class="p-2.5 text-xs font-mono">${r.pickup_date || 'Flexible'}</td>
                     <td class="p-2.5">
@@ -916,14 +996,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <td class="p-2.5">
                         <span class="px-2 py-0.5 rounded text-xs font-semibold ${
                             r.status === 'Fulfilled' ? 'bg-green-100 text-green-800' :
-                            r.status === 'Pending' ? 'bg-amber-100 text-amber-800 font-bold animate-pulse' : 'bg-gray-100 text-gray-600'
+                            r.status === 'Pending' ? 'bg-amber-100 text-amber-800 font-bold' : 'bg-gray-100 text-gray-600'
                         }">
                             ${r.status}
                         </span>
                     </td>
                     <td class="p-2.5 text-right space-x-1">
                         ${canManage && isPending ? `
-                            <button onclick="window.fulfillRequisition('${r.id}')" class="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-2.5 py-1 rounded">Fulfill</button>
+                            <button onclick="window.fulfillRequisition('${r.id}')" class="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-2.5 py-1 rounded">Approve & Purchase In</button>
                             <button onclick="window.declineRequisition('${r.id}')" class="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-1 rounded">Decline</button>
                         ` : '<span class="text-gray-400 text-xs">—</span>'}
                     </td>
@@ -932,90 +1012,63 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).join('');
     }
 
-    // Fulfill Requisition: Explicitly aligns with Top-up type so filtering works perfectly
     window.fulfillRequisition = async (reqId) => {
+        if (currentUserDeptCode !== 'AD001') return;
         const req = cachedRequests.find(r => r.id === reqId);
         if (!req) return;
 
-        const storeDept = cachedDepts.find(d => d.dept_code === 'ST001');
-        const storeDeptId = storeDept ? storeDept.id : '';
-
-        for (const it of req.stock_request_items) {
-            const balanceRec = cachedBalances.find(b => b.item_id === it.item_id && b.dept_code === 'ST001');
-            const available = balanceRec ? Number(balanceRec.balance) : 0;
-            if (it.quantity_requested > available) {
-                alert(`Cannot fulfill: Insufficient stock for ${it.items?.name}. Requested: ${it.quantity_requested}, Available in Central Store: ${available}. Please restock first.`);
-                return;
-            }
-        }
-
-        if (!confirm(`Fulfill requisition ${req.request_code} for ${req.departments?.name}? This will deduct Central Store stock and issue items to the department.`)) {
+        if (!confirm(`Approve request ${req.request_code || ''} and record Purchase inflow directly into ${req.departments?.name}?`)) {
             return;
         }
 
-        // ALIGNMENT: If urgency was Top-up, record movement as 'Top-up' so it matches ledger filters
-        const assignedMovementType = (req.urgency === 'Top-up') ? 'Top-up' : 'Transfer to Department';
-        const movementsToInsert = [];
-
-        for (const it of req.stock_request_items) {
-            movementsToInsert.push({
-                item_id: it.item_id,
-                department_id: storeDeptId,
-                movement_type: assignedMovementType,
-                direction: 'Out',
-                quantity: it.quantity_requested,
-                recipient_name: req.requested_by_name,
-                transfer_to_dept_id: req.requesting_dept_id,
-                reason: `Requisition fulfillment (${req.request_code}) [${req.urgency}] to ${req.departments?.name}`,
-                performed_by_name: currentUserName,
-                performed_by_email: currentUserEmail,
-                performed_by_dept: currentUserDeptCode
-            });
-
-            movementsToInsert.push({
+        const movementsToInsert = (req.stock_request_items || []).map(it => {
+            const unitPrice = Number(it.items?.last_purchase_price || it.items?.standard_cost || 0);
+            return {
                 item_id: it.item_id,
                 department_id: req.requesting_dept_id,
-                movement_type: assignedMovementType,
+                movement_type: 'Purchase',
                 direction: 'In',
                 quantity: it.quantity_requested,
+                unit_price: unitPrice,
+                total_cost: unitPrice * it.quantity_requested,
                 recipient_name: req.requested_by_name,
-                reason: `Requisition receipt (${req.request_code}) [${req.urgency}] from Central Store`,
+                reason: `Approved Procurement (${req.request_code || ''}) [${req.urgency}]`,
                 performed_by_name: currentUserName,
                 performed_by_email: currentUserEmail,
                 performed_by_dept: currentUserDeptCode
-            });
-        }
+            };
+        });
 
         const { error: moveErr } = await supabase.from('stock_movements').insert(movementsToInsert);
         if (moveErr) {
-            alert('Error generating fulfillment movements: ' + moveErr.message);
+            alert('Error recording approved purchase: ' + moveErr.message);
             return;
         }
 
-        // Mark as Fulfilled: Action Centre alert removes itself immediately
         await supabase.from('stock_requests').update({ status: 'Fulfilled' }).eq('id', reqId);
 
-        alert(`Requisition ${req.request_code} fulfilled successfully! Action Centre alert cleared.`);
+        alert(`Request ${req.request_code || ''} fulfilled! Stock added to ${req.departments?.name}.`);
         loadRequisitions();
         loadActionCentre();
         refreshAllViews();
     };
 
     window.declineRequisition = async (reqId) => {
-        if (!confirm('Decline this requisition?')) return;
+        if (currentUserDeptCode !== 'AD001') return;
+        if (!confirm('Decline this request?')) return;
         await supabase.from('stock_requests').update({ status: 'Declined' }).eq('id', reqId);
         loadRequisitions();
         loadActionCentre();
     };
 
     // --------------------------------------------------------------------------
-    // 10. ASSET REGISTER (TRACKED BY UNIQUE SERIAL / TAG NUMBER)
+    // 10. ASSET REGISTER (ISOLATED PER DEPARTMENT; ADMIN SEES ALL)
     // --------------------------------------------------------------------------
     async function loadAssets() {
         const tbody = document.getElementById('assets-table-body');
         let query = supabase.from('assets').select('*, departments(name, dept_code)').order('created_at', { ascending: false });
 
-        if (currentUserDeptCode !== 'AD001' && currentUserDeptCode !== 'ST001') {
+        if (currentUserDeptCode !== 'AD001') {
             const dept = cachedDepts.find(d => d.dept_code === currentUserDeptCode);
             if (dept) query = query.eq('department_id', dept.id);
         }
@@ -1032,15 +1085,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function updateAssetCounters() {
-        const total = cachedAssets.length;
-        const present = cachedAssets.filter(a => a.status === 'In Store').length;
-        const absent = cachedAssets.filter(a => a.status === 'Issued Out').length;
-        const damaged = cachedAssets.filter(a => a.status === 'Damaged' || a.penalty_status !== 'None').length;
+        const deptFilter = document.getElementById('filter-assets-dept').value;
+        const scoped = (deptFilter === 'ALL') ? cachedAssets : cachedAssets.filter(a => a.departments?.dept_code === deptFilter);
 
-        document.getElementById('counter-asset-total').textContent = total;
-        document.getElementById('counter-asset-present').textContent = present;
-        document.getElementById('counter-asset-absent').textContent = absent;
-        document.getElementById('counter-asset-damaged').textContent = damaged;
+        document.getElementById('counter-asset-total').textContent = scoped.length;
+        document.getElementById('counter-asset-present').textContent = scoped.filter(a => a.status === 'In Store').length;
+        document.getElementById('counter-asset-absent').textContent = scoped.filter(a => a.status === 'Issued Out').length;
+        document.getElementById('counter-asset-damaged').textContent = scoped.filter(a => a.status === 'Damaged' || a.penalty_status !== 'None').length;
     }
 
     function renderAssetsTable() {
@@ -1050,10 +1101,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         const dept = document.getElementById('filter-assets-dept').value;
         const condition = document.getElementById('filter-assets-condition').value;
 
+        updateAssetCounters();
+
         const filtered = cachedAssets.filter(a => {
-            const matchesSearch = !search || 
+            const matchesSearch = !search ||
                 (a.tag_or_serial && a.tag_or_serial.toLowerCase().includes(search)) ||
-                (a.item_name && a.item_name.toLowerCase().includes(search)) || 
+                (a.item_name && a.item_name.toLowerCase().includes(search)) ||
                 (a.custodian && a.custodian.toLowerCase().includes(search)) ||
                 (a.issued_to && a.issued_to.toLowerCase().includes(search));
 
@@ -1079,7 +1132,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <tr class="hover:bg-gray-50 border-b">
                     <td class="p-2.5 font-mono font-bold text-[#0b3b2c]">${a.tag_or_serial || '—'}</td>
                     <td class="p-2.5 font-bold text-gray-900">${a.item_name}</td>
-                    <td class="p-2.5 text-xs text-gray-600">${a.departments?.name || 'Central'}</td>
+                    <td class="p-2.5 text-xs text-gray-600">${a.departments?.name || '—'}</td>
                     <td class="p-2.5">
                         <span class="px-2 py-0.5 rounded text-xs font-semibold ${
                             a.status === 'In Store' ? 'bg-green-100 text-green-800' :
@@ -1099,8 +1152,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                         ` : '<span class="text-gray-400">—</span>'}
                     </td>
                     <td class="p-2.5 text-right space-x-1">
-                        ${a.status === 'In Store' ? 
-                            `<button onclick="window.openIssueModal('${a.id}')" class="text-xs bg-[#0b3b2c] hover:bg-[#07281c] text-white px-2 py-1 rounded">Issue Out</button>` : 
+                        ${a.status === 'In Store' ?
+                            `<button onclick="window.openIssueModal('${a.id}')" class="text-xs bg-[#0b3b2c] hover:bg-[#07281c] text-white px-2 py-1 rounded">Issue Out</button>` :
                             isIssued ? `<button onclick="window.openReturnModal('${a.id}')" class="text-xs bg-amber-600 hover:bg-amber-700 text-white px-2 py-1 rounded font-semibold">Process Return</button>` :
                             isAdmin && hasPendingPenalty ? `<button onclick="window.openWaiverModal('${a.id}')" class="text-xs bg-red-700 hover:bg-red-800 text-white font-bold px-2 py-1 rounded">Review / Waive</button>` :
                             '<span class="text-gray-400 text-xs">—</span>'
@@ -1111,11 +1164,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).join('');
     }
 
-    // Modal Opening Handlers
     window.openIssueModal = (assetId) => {
         const asset = cachedAssets.find(a => a.id === assetId);
         if (!asset) return;
-
         document.getElementById('issue_asset_id').value = asset.id;
         document.getElementById('issue_asset_name').value = `[${asset.tag_or_serial}] ${asset.item_name}`;
         document.getElementById('issue_date').value = new Date().toISOString().slice(0, 10);
@@ -1132,9 +1183,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
 
         const { error } = await supabase.from('assets').update(payload).eq('id', assetId);
-        if (error) {
-            alert('Error issuing asset: ' + error.message);
-        } else {
+        if (error) alert('Error issuing asset: ' + error.message);
+        else {
             alert('Asset custody handover recorded successfully!');
             hideModal('modal-issue-asset');
             loadAssets();
@@ -1144,7 +1194,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.openReturnModal = (assetId) => {
         const asset = cachedAssets.find(a => a.id === assetId);
         if (!asset) return;
-
         document.getElementById('return_asset_id').value = asset.id;
         document.getElementById('return_asset_name').value = `[${asset.tag_or_serial}] ${asset.item_name} (Held by ${asset.issued_to || 'Staff'})`;
         document.getElementById('return_date').value = new Date().toISOString().slice(0, 10);
@@ -1153,8 +1202,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     document.getElementById('return_condition').addEventListener('change', (e) => {
-        const val = e.target.value;
-        document.getElementById('penalty-waiver-block').style.display = ['Damaged', 'Lost'].includes(val) ? 'block' : 'none';
+        document.getElementById('penalty-waiver-block').style.display = ['Damaged', 'Lost'].includes(e.target.value) ? 'block' : 'none';
     });
 
     document.getElementById('form-return-asset').addEventListener('submit', async (e) => {
@@ -1174,10 +1222,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
 
         const { error } = await supabase.from('assets').update(payload).eq('id', assetId);
-        if (error) {
-            alert('Error recording return: ' + error.message);
-        } else {
-            alert(isFaulty ? 'Asset marked as damaged/lost. Liability is flagged for Admin Dorothy to review.' : 'Asset returned and cleared back into store inventory.');
+        if (error) alert('Error recording return: ' + error.message);
+        else {
+            alert(isFaulty ? 'Asset marked as damaged/lost. Flagged for Admin Dorothy to review.' : 'Asset returned and cleared back into store inventory.');
             hideModal('modal-return-asset');
             loadAssets();
         }
@@ -1186,19 +1233,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.openWaiverModal = (assetId) => {
         const asset = cachedAssets.find(a => a.id === assetId);
         if (!asset) return;
-
         document.getElementById('waiver_asset_id').value = asset.id;
         document.getElementById('waiver_asset_name').value = `[${asset.tag_or_serial}] ${asset.item_name}`;
         document.getElementById('waiver_penalty_amount').value = asset.penalty_amount || 0;
         document.getElementById('waiver_admin_password').value = '';
         document.getElementById('waiver_reason').value = '';
-
         showModal('modal-admin-waiver');
     };
 
     document.getElementById('form-admin-waiver').addEventListener('submit', async (e) => {
         e.preventDefault();
-
         const assetId = document.getElementById('waiver_asset_id').value;
         const reason = document.getElementById('waiver_reason').value.trim();
         const enteredPassword = document.getElementById('waiver_admin_password').value;
@@ -1222,9 +1266,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
 
         const { error: updateErr } = await supabase.from('assets').update(payload).eq('id', assetId);
-        if (updateErr) {
-            alert('Error applying waiver: ' + updateErr.message);
-        } else {
+        if (updateErr) alert('Error applying waiver: ' + updateErr.message);
+        else {
             alert('Waiver officially authorized and logged in the audit trail.');
             hideModal('modal-admin-waiver');
             loadAssets();
@@ -1232,18 +1275,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // --------------------------------------------------------------------------
-    // 11. ROBUST ASSET CREATION (WORKS FOR ALL DEPARTMENTS WITH UNIQUE TAG)
+    // 11. ASSET CREATION
     // --------------------------------------------------------------------------
     document.getElementById('form-create-asset').addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        // Resolve Department ID reliably for both department officers and Admin
-        let targetDeptId = null;
-        if (currentUserDeptCode !== 'AD001' && currentUserDeptCode !== 'ST001') {
-            targetDeptId = cachedDepts.find(d => d.dept_code === currentUserDeptCode)?.id;
-        } else {
-            targetDeptId = toValidUUID(document.getElementById('asset_dept_id').value);
-        }
+        const targetDeptId = (currentUserDeptCode !== 'AD001')
+            ? cachedDepts.find(d => d.dept_code === currentUserDeptCode)?.id
+            : toValidUUID(document.getElementById('asset_dept_id').value);
 
         if (!targetDeptId) {
             alert('Please select a department for this asset.');
@@ -1251,12 +1290,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         const serialTag = document.getElementById('asset_tag').value.trim();
-
-        // Check uniqueness locally if tag is entered
         if (serialTag) {
             const exists = cachedAssets.some(a => (a.tag_or_serial || '').toLowerCase() === serialTag.toLowerCase());
             if (exists) {
-                alert(`Serial / Tag "${serialTag}" is already assigned to another asset! Serial tags must be unique.`);
+                alert(`Serial / Tag "${serialTag}" is already assigned to another asset!`);
                 return;
             }
         }
@@ -1281,13 +1318,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else {
             alert(`Asset successfully recorded with tracking code: ${newAsset.tag_or_serial}`);
             document.getElementById('form-create-asset').reset();
+            populateDropdowns();
             hideModal('modal-new-asset');
             await loadAssets();
         }
     });
 
     // --------------------------------------------------------------------------
-    // 12. ITEM MASTER & QUICK PRICE EDITOR
+    // 12. ITEM MASTER & QUICK PRICE / NATURE EDITOR
     // --------------------------------------------------------------------------
     window.openQuickEditItem = (itemId) => {
         const item = cachedItems.find(i => i.id === itemId);
@@ -1297,9 +1335,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('edit_item_name').value = item.name;
         document.getElementById('edit_item_unit').value = item.unit;
         document.getElementById('edit_item_category').value = item.category;
+        document.getElementById('edit_item_nature').value = item.item_nature || (item.is_perishable ? 'perishable' : 'non_perishable');
         document.getElementById('edit_item_cost').value = item.last_purchase_price || item.standard_cost || 0;
         document.getElementById('edit_item_reorder').value = item.reorder_level || 5;
-        document.getElementById('edit_item_perishable').checked = !!item.is_perishable;
 
         showModal('modal-quick-edit-item');
     };
@@ -1308,15 +1346,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         e.preventDefault();
         const itemId = document.getElementById('edit_item_id').value;
         const cost = parseFloat(document.getElementById('edit_item_cost').value) || 0;
+        const nature = document.getElementById('edit_item_nature').value;
 
         const payload = {
             name: document.getElementById('edit_item_name').value.trim(),
             unit: document.getElementById('edit_item_unit').value.trim(),
             category: document.getElementById('edit_item_category').value,
+            item_nature: nature,
+            is_perishable: (nature === 'perishable'),
             standard_cost: cost,
             last_purchase_price: cost,
-            reorder_level: parseFloat(document.getElementById('edit_item_reorder').value) || 5,
-            is_perishable: document.getElementById('edit_item_perishable').checked
+            reorder_level: parseFloat(document.getElementById('edit_item_reorder').value) || 5
         };
 
         const { error } = await supabase.from('items').update(payload).eq('id', itemId);
@@ -1332,14 +1372,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.getElementById('form-create-item').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const nature = document.getElementById('new_item_nature').value;
+        const scope = document.getElementById('new_item_scope').value;
+        const activeDeptId = toValidUUID(document.getElementById('department_id').value) || cachedDepts.find(d => d.dept_code === currentUserDeptCode)?.id || null;
+        const cost = parseFloat(document.getElementById('new_item_cost').value) || 0;
+
         const payload = {
             name: document.getElementById('new_item_name').value.trim(),
             unit: document.getElementById('new_item_unit').value.trim(),
             category: document.getElementById('new_item_category').value,
+            item_nature: nature,
+            is_perishable: (nature === 'perishable'),
             reorder_level: parseFloat(document.getElementById('new_item_reorder').value) || 5,
-            standard_cost: parseFloat(document.getElementById('new_item_cost').value) || 0,
-            last_purchase_price: parseFloat(document.getElementById('new_item_cost').value) || 0,
-            is_perishable: document.getElementById('new_item_perishable').checked
+            standard_cost: cost,
+            last_purchase_price: cost,
+            department_id: (scope === 'DEPT') ? activeDeptId : null
         };
 
         const { data, error } = await supabase.from('items').insert([payload]).select().single();
@@ -1353,17 +1400,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             if (data && data.id) {
                 document.getElementById('item_search_input').value = `${data.name} (${data.unit})`;
-                document.getElementById('item_id').value = data.id;
+                applySelectedItemDetails(data);
             }
         }
     });
 
     // --------------------------------------------------------------------------
-    // 13. DONORS DIRECTORY & EDITING
+    // 13. DONORS DIRECTORY & EDITING (ISOLATED PER DEPARTMENT)
     // --------------------------------------------------------------------------
     function openDonorEditor(donorId = null) {
         document.getElementById('form-donor-editor').reset();
         document.getElementById('edit_donor_id').value = donorId || '';
+        populateDropdowns();
 
         if (donorId) {
             const d = cachedDonors.find(donor => (donor.donor_id === donorId || donor.id === donorId));
@@ -1371,10 +1419,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 document.getElementById('donor_full_name').value = d.donor_name || d.name || '';
                 document.getElementById('donor_phone_number').value = d.phone_number || '';
                 document.getElementById('donor_contact_info').value = d.contact_info || '';
+                if (d.department_id) document.getElementById('donor_dept_id').value = d.department_id;
                 document.getElementById('modal-donor-title').textContent = 'Edit Donor Details';
             }
         } else {
-            document.getElementById('modal-donor-title').textContent = 'Register New Donor';
+            document.getElementById('modal-donor-title').textContent = 'Register Department Donor';
         }
         showModal('modal-donor-editor');
     }
@@ -1382,10 +1431,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('form-donor-editor').addEventListener('submit', async (e) => {
         e.preventDefault();
         const donorId = toValidUUID(document.getElementById('edit_donor_id').value);
+        const deptId = (currentUserDeptCode !== 'AD001')
+            ? cachedDepts.find(d => d.dept_code === currentUserDeptCode)?.id
+            : toValidUUID(document.getElementById('donor_dept_id').value);
+
         const payload = {
             name: document.getElementById('donor_full_name').value.trim(),
             phone_number: document.getElementById('donor_phone_number').value.trim(),
-            contact_info: document.getElementById('donor_contact_info').value.trim()
+            contact_info: document.getElementById('donor_contact_info').value.trim(),
+            department_id: deptId
         };
 
         let result;
@@ -1398,7 +1452,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (result.error) {
             alert('Error saving donor: ' + result.error.message);
         } else {
-            alert('Donor profile updated successfully in the registry!');
+            alert('Donor profile updated successfully!');
             hideModal('modal-donor-editor');
             await loadMasterMetadata();
             loadDonorsDirectory();
@@ -1411,12 +1465,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     async function loadDonorsDirectory() {
-        if (currentUserDeptCode !== 'AD001') return;
-
         const tbody = document.getElementById('donors-table-body');
         const { data, error } = await supabase.from('donor_summary_view').select('*');
         if (error) {
-            tbody.innerHTML = `<tr><td colspan="7" class="p-4 text-center text-red-500">Error: ${error.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="8" class="p-4 text-center text-red-500">Error: ${error.message}</td></tr>`;
             return;
         }
 
@@ -1428,19 +1480,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderDonorsTable() {
         const tbody = document.getElementById('donors-table-body');
         const search = document.getElementById('filter-donor-search').value.toLowerCase();
+        const deptFilter = document.getElementById('filter-donors-dept').value;
         const sortBy = document.getElementById('sort-donor-activity').value;
 
         let filtered = cachedDonors.filter(d => {
             const name = (d.donor_name || d.name || '').toLowerCase();
             const code = (d.donor_code || '').toLowerCase();
             const phone = (d.phone_number || '').toLowerCase();
-            return !search || code.includes(search) || name.includes(search) || phone.includes(search);
+            const matchesSearch = !search || code.includes(search) || name.includes(search) || phone.includes(search);
+            const matchesDept = deptFilter === 'ALL' || d.dept_code === deptFilter;
+            return matchesSearch && matchesDept;
         });
 
         filtered.sort((a, b) => {
             const dateA = a.last_donation_date ? new Date(a.last_donation_date).getTime() : 0;
             const dateB = b.last_donation_date ? new Date(b.last_donation_date).getTime() : 0;
-
             if (sortBy === 'LATEST_FIRST') return dateB - dateA;
             if (sortBy === 'OLDEST_FIRST') return dateA - dateB;
             if (sortBy === 'NAME_ASC') return (a.donor_name || a.name || '').localeCompare(b.donor_name || b.name || '');
@@ -1448,21 +1502,21 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         if (!filtered.length) {
-            tbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-gray-400">No donors match criteria.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-400">No donors found for this department.</td></tr>';
             return;
         }
 
         tbody.innerHTML = filtered.map(d => {
-            const lastDate = d.last_donation_date 
-                ? new Date(d.last_donation_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) 
+            const lastDate = d.last_donation_date
+                ? new Date(d.last_donation_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
                 : '<span class="text-gray-400">No donations yet</span>';
-
             const donorIdVal = d.donor_id || d.id;
 
             return `
                 <tr class="hover:bg-gray-50 border-b">
                     <td class="p-2.5 font-mono font-bold text-[#0b3b2c]">${d.donor_code || 'DNR'}</td>
                     <td class="p-2.5 font-bold text-gray-900">${d.donor_name || d.name}</td>
+                    <td class="p-2.5 text-xs text-gray-600">${d.department_name || '—'}</td>
                     <td class="p-2.5 font-mono text-gray-700">${d.phone_number || '—'}</td>
                     <td class="p-2.5 text-gray-500">${d.contact_info || '—'}</td>
                     <td class="p-2.5 font-medium text-emerald-800">${lastDate}</td>
@@ -1476,17 +1530,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     window.triggerEditDonor = (id) => openDonorEditor(id);
-    document.getElementById('filter-donor-search').addEventListener('input', renderDonorsTable);
-    document.getElementById('sort-donor-activity').addEventListener('change', renderDonorsTable);
 
     // --------------------------------------------------------------------------
-    // 14. REPLENISHMENT LIST (UNIVERSAL)
+    // 14. REPLENISHMENT LIST (ISOLATED PER DEPARTMENT; ADMIN SEES ALL + FILTER)
     // --------------------------------------------------------------------------
     async function loadReplenishmentList() {
         const tbody = document.getElementById('replenishment-table-body');
         const budgetElem = document.getElementById('total-market-budget');
+        const deptFilter = document.getElementById('filter-replenish-dept').value;
 
-        const { data, error } = await supabase.from('replenishment_needed_view').select('*');
+        let query = supabase.from('replenishment_needed_view').select('*');
+        if (currentUserDeptCode !== 'AD001') {
+            query = query.eq('dept_code', currentUserDeptCode);
+        } else if (deptFilter && deptFilter !== 'ALL') {
+            query = query.eq('dept_code', deptFilter);
+        }
+
+        const { data, error } = await query;
         if (error) {
             tbody.innerHTML = `<tr><td colspan="8" class="text-center p-4 text-red-500">Error: ${error.message}</td></tr>`;
             return;
@@ -1500,41 +1560,38 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         let totalEst = 0;
         tbody.innerHTML = data.map(r => {
-            totalEst += Number(r.estimated_cost);
-            const isFarm = r.category === 'Farm Produce';
+            totalEst += Number(r.estimated_cost || 0);
             const unitPrice = Number(r.effective_unit_price ?? r.standard_cost ?? 0);
 
             return `
                 <tr class="hover:bg-amber-50/50 border-b">
                     <td class="p-2.5 font-bold text-gray-900">${r.item_name}</td>
+                    <td class="p-2.5 text-xs text-gray-600">${r.department_name || ''}</td>
                     <td class="p-2.5 text-gray-500">${r.category}</td>
                     <td class="p-2.5 font-mono text-red-700 font-semibold">${Number(r.current_stock).toFixed(1)} ${r.unit}</td>
                     <td class="p-2.5 font-mono text-gray-600">${r.reorder_level} ${r.unit}</td>
                     <td class="p-2.5 font-mono font-black text-[#e85d04]">${Number(r.suggested_reorder_qty).toFixed(1)} ${r.unit}</td>
-                    <td class="p-2.5">
-                        <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${isFarm ? 'bg-green-100 text-green-800' : 'bg-blue-100 text-blue-800'}">
-                            ${r.procurement_source || 'Purchase at Market'}
-                        </span>
-                    </td>
                     <td class="p-2.5 font-mono text-gray-700">KES ${unitPrice.toFixed(2)}</td>
                     <td class="p-2.5 text-right font-mono font-bold text-[#0b3b2c]">KES ${Number(r.estimated_cost).toFixed(2)}</td>
                 </tr>
             `;
         }).join('');
 
-        budgetElem.textContent = `Estimated Market Budget: KES ${totalEst.toLocaleString('en-KE', { minimumFractionDigits: 2 })}`;
+        budgetElem.textContent = `Estimated Budget: KES ${totalEst.toLocaleString('en-KE', { minimumFractionDigits: 2 })}`;
     }
 
     // --------------------------------------------------------------------------
-    // 15. CENTRAL BALANCES (WITH DETAILED OUT-OF-STOCK BADGES & RESTOCK ACTION)
+    // 15. DEPARTMENT BALANCES (ISOLATED PER DEPT; ADMIN SEES ALL)
     // --------------------------------------------------------------------------
     async function loadStockBalances() {
         const tbody = document.getElementById('balances-table-body');
         let query = supabase.from('current_stock_balances').select('*').order('item_name');
 
-        if (currentUserDeptCode !== 'AD001' && currentUserDeptCode !== 'ST001') {
+        if (currentUserDeptCode !== 'AD001') {
             query = query.eq('dept_code', currentUserDeptCode);
-            document.getElementById('stock-scope-desc').textContent = `Showing commodities allocated exclusively to [${currentUserDeptCode}]`;
+            document.getElementById('stock-scope-desc').textContent = `Showing isolated inventory held by [${currentUserDeptCode}]`;
+        } else {
+            document.getElementById('stock-scope-desc').textContent = 'Admin Oversight: View all departments combined or filter individually';
         }
 
         const { data, error } = await query;
@@ -1554,13 +1611,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         const { data: orgData } = await supabase.from('master_inventory_summary_view').select('*');
         if (!orgData) return;
 
-        const totalItems = orgData.length;
-        const centralTotal = orgData.reduce((sum, i) => sum + Number(i.central_store_stock), 0);
-        const deptTotal = orgData.reduce((sum, i) => sum + Number(i.departments_stock), 0);
-        const totalValuation = orgData.reduce((sum, i) => sum + Number(i.total_valuation_kes), 0);
+        const totalItems = cachedItems.length || orgData.length;
+        const ahTotal = cachedBalances.filter(b => b.dept_code === 'AH001').reduce((s, b) => s + Number(b.balance), 0);
+        const deptTotal = orgData.reduce((sum, i) => sum + Number(i.departments_stock || 0), 0);
+        const totalValuation = orgData.reduce((sum, i) => sum + Number(i.total_valuation_kes || 0), 0);
 
         document.getElementById('counter-total-items').textContent = totalItems;
-        document.getElementById('counter-central-stock').textContent = centralTotal.toFixed(1);
+        document.getElementById('counter-central-stock').textContent = ahTotal.toFixed(1);
         document.getElementById('counter-dept-stock').textContent = deptTotal.toFixed(1);
         document.getElementById('counter-total-valuation').textContent = `KES ${totalValuation.toLocaleString('en-KE', { minimumFractionDigits: 2 })}`;
     }
@@ -1568,27 +1625,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderStockBalancesTable() {
         const tbody = document.getElementById('balances-table-body');
         const search = document.getElementById('filter-stock-search').value.toLowerCase();
+        const nature = document.getElementById('filter-stock-nature').value;
         const dept = document.getElementById('filter-stock-dept').value;
         const cat = document.getElementById('filter-stock-category').value;
         const health = document.getElementById('filter-stock-health').value;
 
         const filtered = cachedBalances.filter(r => {
             const matchesSearch = !search || r.item_name.toLowerCase().includes(search);
+            const rNature = r.item_nature || (r.is_perishable ? 'perishable' : 'non_perishable');
+            const matchesNature = nature === 'ALL' || rNature === nature;
             const matchesDept = dept === 'ALL' || r.dept_code === dept;
             const matchesCat = cat === 'ALL' || r.category === cat;
-            
-            const bal = Number(r.balance);
-            const isZero = bal <= 0;
-            const isLow = bal <= r.reorder_level && bal > 0;
-            const isHealthy = bal > r.reorder_level;
 
+            const bal = Number(r.balance);
             let matchesHealth = true;
             if (health === 'IN_STOCK') matchesHealth = bal > 0;
             else if (health === 'LOW') matchesHealth = bal <= r.reorder_level;
-            else if (health === 'OUT_OF_STOCK') matchesHealth = isZero;
-            else if (health === 'HEALTHY') matchesHealth = isHealthy;
+            else if (health === 'OUT_OF_STOCK') matchesHealth = bal <= 0;
+            else if (health === 'HEALTHY') matchesHealth = bal > r.reorder_level;
 
-            return matchesSearch && matchesDept && matchesCat && matchesHealth;
+            return matchesSearch && matchesNature && matchesDept && matchesCat && matchesHealth;
         });
 
         if (!filtered.length) {
@@ -1604,10 +1660,17 @@ document.addEventListener('DOMContentLoaded', async () => {
             const isLow = bal <= r.reorder_level && bal > 0;
             const unitPrice = Number(r.standard_cost || 0);
             const totalValuation = Number(bal * unitPrice);
+            const rNature = r.item_nature || (r.is_perishable ? 'perishable' : 'non_perishable');
+            const expHtml = (rNature === 'perishable' && r.nearest_expiry)
+                ? `<span class="block text-[10px] text-orange-700 font-mono mt-0.5">Exp: ${r.nearest_expiry}</span>`
+                : '';
 
             return `
                 <tr class="hover:bg-gray-50 border-b">
-                    <td class="p-3 font-semibold text-gray-900">${r.item_name}</td>
+                    <td class="p-3">
+                        <span class="font-semibold text-gray-900">${r.item_name}</span>
+                        <span class="block text-[10px] uppercase text-gray-400 font-semibold">${rNature.replace('_', ' ')}</span>
+                    </td>
                     <td class="p-3 text-xs text-gray-500">${r.category}</td>
                     <td class="p-3 text-xs font-medium text-[#0b3b2c]">${r.department_name}</td>
                     <td class="p-3 font-mono font-bold text-sm ${isZero ? 'text-red-700' : isLow ? 'text-orange-600' : 'text-[#0b3b2c]'}">
@@ -1622,40 +1685,46 @@ document.addEventListener('DOMContentLoaded', async () => {
                         }">
                             ${isZero ? '🔴 Out of Stock (0)' : isLow ? '⚠️ Low Stock' : '✓ Healthy'}
                         </span>
+                        ${expHtml}
                     </td>
                     <td class="p-3 text-right space-x-1">
                         ${isAdmin ? `<button onclick="window.openQuickEditItem('${r.item_id}')" class="text-xs bg-gray-100 hover:bg-emerald-100 text-[#0b3b2c] font-bold px-2 py-1 rounded transition">✏️ Edit</button>` : ''}
-                        ${isZero && (isAdmin || currentUserDeptCode === 'ST001') ? `<button onclick="window.quickRestockItem('${r.item_id}')" class="text-xs bg-[#0b3b2c] hover:bg-[#07281c] text-white px-2 py-1 rounded">➕ Restock</button>` : ''}
+                        ${isZero ? `<button onclick="window.quickRestockItem('${r.item_id}', '${r.dept_code}')" class="text-xs bg-[#0b3b2c] hover:bg-[#07281c] text-white px-2 py-1 rounded">➕ Restock</button>` : ''}
                     </td>
                 </tr>
             `;
         }).join('');
     }
 
-    window.quickRestockItem = (itemId) => {
+    window.quickRestockItem = (itemId, deptCode) => {
         document.querySelector('[data-tab="tab-move"]').click();
         document.getElementById('movement_type').value = 'Purchase';
         document.getElementById('movement_type').dispatchEvent(new Event('change'));
 
+        const dept = cachedDepts.find(d => d.dept_code === deptCode);
+        if (dept && currentUserDeptCode === 'AD001') {
+            document.getElementById('department_id').value = dept.id;
+        }
+
         const item = cachedItems.find(i => i.id === itemId);
         if (item) {
             document.getElementById('item_search_input').value = `${item.name} (${item.unit})`;
-            document.getElementById('item_id').value = item.id;
+            applySelectedItemDetails(item);
         }
     };
 
     // --------------------------------------------------------------------------
-    // 16. MOVEMENT LEDGER (FILTERS ALIGNED WITH REQUISITION TOP-UPS)
+    // 16. MOVEMENT LEDGER
     // --------------------------------------------------------------------------
     async function loadLedgerRecords() {
         const tbody = document.getElementById('ledger-table-body');
-        
-        let query = supabase.from('stock_movements')
-            .select('*, items(name, unit), departments!department_id(name, dept_code), transfer_dept:departments!transfer_to_dept_id(name)')
-            .order('created_at', { ascending: false })
-            .limit(150);
 
-        if (currentUserDeptCode !== 'AD001' && currentUserDeptCode !== 'ST001') {
+        let query = supabase.from('stock_movements')
+            .select('*, items(name, unit, item_nature), departments!department_id(name, dept_code)')
+            .order('created_at', { ascending: false })
+            .limit(200);
+
+        if (currentUserDeptCode !== 'AD001') {
             const dept = cachedDepts.find(d => d.dept_code === currentUserDeptCode);
             if (dept) query = query.eq('department_id', dept.id);
         }
@@ -1674,31 +1743,28 @@ document.addEventListener('DOMContentLoaded', async () => {
         const tbody = document.getElementById('ledger-table-body');
         const search = document.getElementById('filter-ledger-search').value.toLowerCase();
         const moveType = document.getElementById('filter-ledger-type').value;
+        const natureFilter = document.getElementById('filter-ledger-nature').value;
         const dept = document.getElementById('filter-ledger-dept').value;
         const dateVal = document.getElementById('filter-ledger-date').value;
 
         const filtered = cachedMovements.filter(m => {
-            const matchesSearch = !search || 
+            const matchesSearch = !search ||
                 (m.txn_code && m.txn_code.toLowerCase().includes(search)) ||
                 (m.items?.name && m.items.name.toLowerCase().includes(search)) ||
                 (m.performed_by_name && m.performed_by_name.toLowerCase().includes(search)) ||
-                (m.recipient_name && m.recipient_name.toLowerCase().includes(search)) ||
+                (m.book_genre && m.book_genre.toLowerCase().includes(search)) ||
+                (m.book_code && m.book_code.toLowerCase().includes(search)) ||
                 (m.reason && m.reason.toLowerCase().includes(search));
 
             let matchesType = true;
-            if (moveType === 'Top-up') {
-                // Catches explicit Top-ups as well as fulfilled top-up requisitions
-                matchesType = m.movement_type === 'Top-up' || 
-                              (m.reason && m.reason.toLowerCase().includes('top-up')) ||
-                              m.reason_category === 'Top-up';
-            } else if (moveType !== 'ALL') {
-                matchesType = m.movement_type === moveType;
-            }
+            if (moveType === 'Donation') matchesType = (m.movement_type || '').startsWith('Donation');
+            else if (moveType !== 'ALL') matchesType = m.movement_type === moveType;
 
+            const matchesNature = natureFilter === 'ALL' || m.items?.item_nature === natureFilter;
             const matchesDept = dept === 'ALL' || m.departments?.dept_code === dept;
             const matchesDate = !dateVal || m.created_at.startsWith(dateVal);
 
-            return matchesSearch && matchesType && matchesDept && matchesDate;
+            return matchesSearch && matchesType && matchesNature && matchesDept && matchesDate;
         });
 
         if (!filtered.length) {
@@ -1709,6 +1775,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         tbody.innerHTML = filtered.map(m => {
             const dateStr = new Date(m.created_at).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' });
             const isIn = m.direction === 'In';
+            const costStr = Number(m.total_cost || (m.quantity * (m.unit_price || 0))).toLocaleString('en-KE', { minimumFractionDigits: 2 });
+
+            const extra = [];
+            if (m.reason) extra.push(m.reason);
+            if (m.expiry_date) extra.push(`Exp: ${m.expiry_date}`);
+            if (m.book_genre) extra.push(`Genre: ${m.book_genre}`);
+            if (m.book_code) extra.push(`Code: ${m.book_code}`);
+            if (m.people_count) extra.push(`${m.people_count} people`);
 
             return `
                 <tr class="hover:bg-gray-50 border-b">
@@ -1717,39 +1791,41 @@ document.addEventListener('DOMContentLoaded', async () => {
                     <td class="p-2.5">
                         <span class="px-2 py-0.5 rounded text-xs font-semibold ${
                             m.movement_type === 'Top-up' ? 'bg-orange-100 text-orange-800' :
-                            m.movement_type === 'Transfer to Department' ? 'bg-blue-100 text-blue-900 font-bold' :
                             isIn ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-800'
                         }">
                             ${m.movement_type}
                         </span>
                     </td>
                     <td class="p-2.5 font-bold">${m.items?.name || 'Item'}</td>
-                    <td class="p-2.5 text-xs text-gray-600">${m.departments?.name || 'Central'}</td>
+                    <td class="p-2.5 text-xs text-gray-600">${m.departments?.name || '—'}</td>
                     <td class="p-2.5 font-mono font-bold">
                         <span class="${isIn ? 'text-emerald-700' : 'text-red-700'}">
-                            ${isIn ? '▲ Inflow' : '▼ Outflow'}: ${Math.abs(m.quantity)} ${m.items?.unit || ''}
+                            ${isIn ? '▲' : '▼'} ${Math.abs(m.quantity)} ${m.items?.unit || ''}
                         </span>
+                        <span class="block text-[10px] text-gray-500 font-normal">KES ${costStr}</span>
                     </td>
-                    <td class="p-2.5 text-xs text-gray-700">
-                        ${m.recipient_name ? `<strong>Recipient: ${m.recipient_name}</strong> · ` : ''}
-                        ${m.reason || ''} 
-                        ${m.people_count ? `(${m.people_count} people)` : ''}
-                    </td>
+                    <td class="p-2.5 text-xs text-gray-700">${extra.join(' · ') || '—'}</td>
                     <td class="p-2.5 text-xs text-gray-700 font-medium">
                         ${m.performed_by_name} <br>
-                        <span class="text-gray-400 font-mono text-[10px]">${m.performed_by_email || m.performed_by_dept}</span>
+                        <span class="text-gray-400 font-mono text-[10px]">${m.performed_by_dept || ''}</span>
                     </td>
                 </tr>
             `;
         }).join('');
     }
 
+    // --------------------------------------------------------------------------
+    // 17. DONATION REGISTER (ISOLATED PER DEPT; ADMIN SEES ALL)
+    // --------------------------------------------------------------------------
     async function loadDonationRegister() {
-        if (currentUserDeptCode !== 'AD001') return;
-
         const tbody = document.getElementById('donations-table-body');
-        const { data, error } = await supabase.from('donation_register_view').select('*').order('date_received', { ascending: false });
+        let query = supabase.from('donation_register_view').select('*').order('date_received', { ascending: false });
 
+        if (currentUserDeptCode !== 'AD001') {
+            query = query.eq('dept_code', currentUserDeptCode);
+        }
+
+        const { data, error } = await query;
         if (error) {
             tbody.innerHTML = `<tr><td colspan="8" class="text-center p-4 text-red-500">Error: ${error.message}</td></tr>`;
             return;
@@ -1762,20 +1838,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderDonationsTable() {
         const tbody = document.getElementById('donations-table-body');
         const search = document.getElementById('filter-donations-search').value.toLowerCase();
+        const deptFilter = document.getElementById('filter-donations-dept').value;
         const intent = document.getElementById('filter-donations-intent').value;
         const status = document.getElementById('filter-donations-status').value;
 
         const filtered = cachedDonations.filter(d => {
-            const matchesSearch = !search || 
-                d.donation_ref.toLowerCase().includes(search) || 
-                d.donor_name.toLowerCase().includes(search) ||
-                d.item_name.toLowerCase().includes(search);
+            const matchesSearch = !search ||
+                (d.donation_ref || '').toLowerCase().includes(search) ||
+                (d.donor_name || '').toLowerCase().includes(search) ||
+                (d.item_name || '').toLowerCase().includes(search);
 
+            const matchesDept = deptFilter === 'ALL' || d.dept_code === deptFilter;
             const matchesIntent = intent === 'ALL' || (intent === 'Unrestricted' ? d.donor_intent === 'Unrestricted' : d.donor_intent !== 'Unrestricted');
-            const hasRemaining = d.remaining_balance > 0;
+            const hasRemaining = Number(d.remaining_balance) > 0;
             const matchesStatus = status === 'ALL' || (status === 'AVAILABLE' ? hasRemaining : !hasRemaining);
 
-            return matchesSearch && matchesIntent && matchesStatus;
+            return matchesSearch && matchesDept && matchesIntent && matchesStatus;
         });
 
         if (!filtered.length) {
@@ -1786,10 +1864,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         tbody.innerHTML = filtered.map(d => `
             <tr class="hover:bg-gray-50 border-b">
                 <td class="p-2.5 font-mono font-bold text-orange-950">${d.donation_ref}</td>
+                <td class="p-2.5 text-xs text-gray-600">${d.department_name || d.dept_code}</td>
                 <td class="p-2.5 font-medium">${d.donor_name}</td>
-                <td class="p-2.5">${d.item_name}</td>
-                <td class="p-2.5 text-xs font-semibold ${d.donor_intent === 'Unrestricted' ? 'text-emerald-700' : 'text-blue-700'}">${d.donor_intent}</td>
-                <td class="p-2.5"><span class="px-2 py-0.5 rounded text-xs bg-gray-100 font-medium">${d.item_condition || 'Good'}</span></td>
+                <td class="p-2.5 font-semibold">${d.item_name}</td>
+                <td class="p-2.5 text-xs">
+                    <span class="font-semibold ${d.donor_intent === 'Unrestricted' ? 'text-emerald-700' : 'text-blue-700'}">${d.donor_intent}</span>
+                    <span class="px-1.5 py-0.5 ml-1 rounded bg-gray-100">${d.item_condition || 'Good'}</span>
+                </td>
                 <td class="p-2.5 font-mono text-green-700">${Number(d.total_received).toFixed(1)} ${d.unit}</td>
                 <td class="p-2.5 font-mono text-red-700">${Number(d.total_used).toFixed(1)} ${d.unit}</td>
                 <td class="p-2.5 font-mono font-bold text-[#0b3b2c]">${Number(d.remaining_balance).toFixed(1)} ${d.unit}</td>
@@ -1797,6 +1878,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         `).join('');
     }
 
+    // --------------------------------------------------------------------------
+    // 18. STAFF ACCOUNTS (ADMIN ONLY)
+    // --------------------------------------------------------------------------
     async function loadStaffAccounts() {
         if (currentUserDeptCode !== 'AD001') return;
 
@@ -1841,9 +1925,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
 
         const { error } = await supabase.from('staff_profiles').insert([payload]);
-        if (error) {
-            alert('Error creating staff: ' + error.message);
-        } else {
+        if (error) alert('Error creating staff: ' + error.message);
+        else {
             alert('Staff member registered successfully!');
             document.getElementById('form-create-staff').reset();
             hideModal('modal-new-staff');
@@ -1854,25 +1937,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.triggerEditStaff = (staffId) => {
         const staff = cachedStaff.find(s => s.id === staffId);
         if (!staff) return;
-
         document.getElementById('edit_staff_id').value = staff.id;
         document.getElementById('edit_staff_name').value = staff.staff_name;
         document.getElementById('edit_staff_dept').value = staff.dept_code;
         document.getElementById('edit_staff_role').value = staff.role;
         document.getElementById('edit_staff_active').checked = staff.is_active;
-
         showModal('modal-edit-staff');
     };
 
     window.triggerToggleStaff = async (staffId, currentStatus) => {
         if (!confirm(`Are you sure you want to ${currentStatus ? 'deactivate' : 'activate'} this account?`)) return;
-
         const { error } = await supabase.from('staff_profiles').update({ is_active: !currentStatus }).eq('id', staffId);
-        if (error) {
-            alert('Error updating status: ' + error.message);
-        } else {
-            loadStaffAccounts();
-        }
+        if (error) alert('Error updating status: ' + error.message);
+        else loadStaffAccounts();
     };
 
     document.getElementById('form-edit-staff').addEventListener('submit', async (e) => {
@@ -1887,9 +1964,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         };
 
         const { error } = await supabase.from('staff_profiles').update(payload).eq('id', staffId);
-        if (error) {
-            alert('Error updating staff: ' + error.message);
-        } else {
+        if (error) alert('Error updating staff: ' + error.message);
+        else {
             alert('Staff details updated successfully!');
             hideModal('modal-edit-staff');
             loadStaffAccounts();
@@ -1897,28 +1973,39 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // --------------------------------------------------------------------------
-    // 17. FILTERS & REFRESH
+    // 19. FILTERS & REFRESH
     // --------------------------------------------------------------------------
     function setupFilters() {
-        ['filter-stock-search', 'filter-stock-category', 'filter-stock-dept', 'filter-stock-health'].forEach(id => {
+        ['filter-stock-search', 'filter-stock-nature', 'filter-stock-category', 'filter-stock-dept', 'filter-stock-health'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.addEventListener('input', renderStockBalancesTable);
         });
 
-        ['filter-ledger-search', 'filter-ledger-type', 'filter-ledger-dept', 'filter-ledger-date'].forEach(id => {
+        ['filter-ledger-search', 'filter-ledger-type', 'filter-ledger-nature', 'filter-ledger-dept', 'filter-ledger-date'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.addEventListener('input', renderLedgerTable);
         });
 
-        ['filter-donations-search', 'filter-donations-intent', 'filter-donations-status'].forEach(id => {
+        ['filter-donations-search', 'filter-donations-dept', 'filter-donations-intent', 'filter-donations-status'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.addEventListener('input', renderDonationsTable);
+        });
+
+        ['filter-donor-search', 'filter-donors-dept', 'sort-donor-activity'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('input', renderDonorsTable);
         });
 
         ['filter-assets-search', 'filter-assets-status', 'filter-assets-dept', 'filter-assets-condition'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.addEventListener('input', renderAssetsTable);
         });
+
+        const repDept = document.getElementById('filter-replenish-dept');
+        if (repDept) repDept.addEventListener('change', loadReplenishmentList);
+
+        const reqDept = document.getElementById('filter-requests-dept');
+        if (reqDept) reqDept.addEventListener('change', renderRequisitionsTable);
     }
 
     function refreshAllViews() {
@@ -1928,15 +2015,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         loadRequisitions();
         loadReplenishmentList();
         loadAssets();
+        loadDonationRegister();
+        loadDonorsDirectory();
         if (currentUserDeptCode === 'AD001') {
-            loadDonationRegister();
-            loadDonorsDirectory();
             loadStaffAccounts();
         }
     }
 
     // --------------------------------------------------------------------------
-    // 18. CSV EXPORTS
+    // 20. CSV EXPORTS (RESPECTING ISOLATION & ADMIN FILTERS)
     // --------------------------------------------------------------------------
     function downloadCSV(csvContent, fileName) {
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -1947,81 +2034,121 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        URL.revokeObjectURL(url);
     }
 
     document.getElementById('btn-export-donors').addEventListener('click', async () => {
-        if (currentUserDeptCode !== 'AD001') return;
-        const { data } = await supabase.from('donor_summary_view').select('*').order('last_donation_date', { ascending: false });
+        const deptFilter = document.getElementById('filter-donors-dept').value;
+        let query = supabase.from('donor_summary_view').select('*').order('last_donation_date', { ascending: false });
+        if (currentUserDeptCode !== 'AD001') query = query.eq('dept_code', currentUserDeptCode);
+        else if (deptFilter && deptFilter !== 'ALL') query = query.eq('dept_code', deptFilter);
+
+        const { data } = await query;
         if (!data || !data.length) return alert('No donors to export.');
 
-        let csv = 'Donor Code,Donor Name,Phone Number,Contact Details,Last Active Donation Date,Total Donations Given\n';
+        let csv = 'Donor Code,Donor Name,Department,Phone Number,Contact Details,Last Active Donation Date,Total Donations Given\n';
         data.forEach(d => {
-            csv += `"${d.donor_code}","${d.donor_name || d.name}","${d.phone_number || ''}","${d.contact_info || ''}","${d.last_donation_date || 'No Donations'}","${d.total_donation_instances}"\n`;
+            csv += `"${d.donor_code || ''}","${(d.donor_name || d.name || '').replace(/"/g, '""')}","${d.department_name || ''}","${d.phone_number || ''}","${(d.contact_info || '').replace(/"/g, '""')}","${d.last_donation_date || 'No Donations'}","${d.total_donation_instances || 0}"\n`;
         });
-        downloadCSV(csv, `Amys_House_Donors_Directory_${new Date().toISOString().slice(0,10)}.csv`);
+        downloadCSV(csv, `Amys_House_Donors_${currentUserDeptCode}_${new Date().toISOString().slice(0, 10)}.csv`);
     });
 
     document.getElementById('btn-export-replenish').addEventListener('click', async () => {
-        const { data } = await supabase.from('replenishment_needed_view').select('*');
+        const deptFilter = document.getElementById('filter-replenish-dept').value;
+        let query = supabase.from('replenishment_needed_view').select('*');
+        if (currentUserDeptCode !== 'AD001') query = query.eq('dept_code', currentUserDeptCode);
+        else if (deptFilter && deptFilter !== 'ALL') query = query.eq('dept_code', deptFilter);
+
+        const { data } = await query;
         if (!data || !data.length) return alert('No replenishment items to export.');
 
-        let csv = 'Item Name,Category,Current Stock,Reorder Level,Recommended Buy Qty,Unit,Procurement Channel,Unit Cost (KES),Total Estimated Budget (KES)\n';
+        let csv = 'Item Name,Department,Category,Current Stock,Reorder Level,Recommended Buy Qty,Unit,Procurement Channel,Unit Cost (KES),Total Estimated Budget (KES)\n';
         data.forEach(r => {
             const unitPrice = Number(r.effective_unit_price ?? r.standard_cost ?? 0);
-            csv += `"${r.item_name}","${r.category}",${r.current_stock},${r.reorder_level},${r.suggested_reorder_qty},"${r.unit}","${r.procurement_source}",${unitPrice},${r.estimated_cost}\n`;
+            csv += `"${(r.item_name || '').replace(/"/g, '""')}","${r.department_name || ''}","${r.category}",${r.current_stock},${r.reorder_level},${r.suggested_reorder_qty},"${r.unit}","${r.procurement_source || 'Purchase at Market'}",${unitPrice},${r.estimated_cost}\n`;
         });
-        downloadCSV(csv, `Amys_House_Market_Shopping_List_${new Date().toISOString().slice(0,10)}.csv`);
+        downloadCSV(csv, `Amys_House_Replenishment_${currentUserDeptCode}_${new Date().toISOString().slice(0, 10)}.csv`);
     });
 
     document.getElementById('btn-export-stock').addEventListener('click', async () => {
-        const { data } = await supabase.from('current_stock_balances').select('*');
+        const deptFilter = document.getElementById('filter-stock-dept').value;
+        let query = supabase.from('current_stock_balances').select('*').order('item_name');
+        if (currentUserDeptCode !== 'AD001') query = query.eq('dept_code', currentUserDeptCode);
+        else if (deptFilter && deptFilter !== 'ALL') query = query.eq('dept_code', deptFilter);
+
+        const { data } = await query;
         if (!data || !data.length) return alert('No stock data to export.');
 
-        let csv = 'Item Name,Category,Storage Location,Balance,Unit,Reorder Level,Unit Cost,Valuation (KES)\n';
+        let csv = 'Item Name,Nature,Category,Department,Balance,Unit,Reorder Level,Unit Cost,Valuation (KES),Nearest Expiry\n';
         data.forEach(r => {
             const unitCost = Number(r.standard_cost || 0);
             const val = Number(r.balance * unitCost);
-            csv += `"${r.item_name}","${r.category}","${r.department_name}",${r.balance},"${r.unit}",${r.reorder_level},${unitCost},${val}\n`;
+            csv += `"${(r.item_name || '').replace(/"/g, '""')}","${r.item_nature || ''}","${r.category}","${r.department_name}",${r.balance},"${r.unit}",${r.reorder_level},${unitCost},${val},"${r.nearest_expiry || ''}"\n`;
         });
-        downloadCSV(csv, `Amys_House_Stock_Balances_${new Date().toISOString().slice(0,10)}.csv`);
+        downloadCSV(csv, `Amys_House_Balances_${currentUserDeptCode}_${new Date().toISOString().slice(0, 10)}.csv`);
     });
 
     document.getElementById('btn-export-ledger').addEventListener('click', async () => {
-        const { data } = await supabase.from('stock_movements').select('*, items(name, unit), departments!department_id(name)');
+        const deptFilter = document.getElementById('filter-ledger-dept').value;
+        let query = supabase.from('stock_movements').select('*, items(name, unit), departments!department_id(name, dept_code)').order('created_at', { ascending: false });
+        if (currentUserDeptCode !== 'AD001') {
+            const dept = cachedDepts.find(d => d.dept_code === currentUserDeptCode);
+            if (dept) query = query.eq('department_id', dept.id);
+        } else if (deptFilter && deptFilter !== 'ALL') {
+            const dept = cachedDepts.find(d => d.dept_code === deptFilter);
+            if (dept) query = query.eq('department_id', dept.id);
+        }
+
+        const { data } = await query;
         if (!data || !data.length) return alert('No movements to export.');
 
-        let csv = 'Txn Code,Timestamp,Movement Type,Direction,Item,Quantity,Unit,Department,Recipient / Purpose,Reason,Operator Name,Operator Account\n';
+        let csv = 'Txn Code,Timestamp,Movement Type,Direction,Item,Quantity,Unit,Unit Price,Total Cost,Department,Expiry Date,Book Genre,Book Code,Reason,Operator Name,Operator Dept\n';
         data.forEach(m => {
-            csv += `"${m.txn_code || ''}","${m.created_at}","${m.movement_type}","${m.direction}","${m.items?.name}",${m.quantity},"${m.items?.unit}","${m.departments?.name}","${m.recipient_name || ''}","${m.reason || ''}","${m.performed_by_name}","${m.performed_by_email}"\n`;
+            const tot = Number(m.total_cost || (m.quantity * (m.unit_price || 0)));
+            csv += `"${m.txn_code || ''}","${m.created_at}","${m.movement_type}","${m.direction}","${(m.items?.name || '').replace(/"/g, '""')}",${m.quantity},"${m.items?.unit || ''}",${m.unit_price || 0},${tot},"${m.departments?.name || ''}","${m.expiry_date || ''}","${m.book_genre || ''}","${m.book_code || ''}","${(m.reason || '').replace(/"/g, '""')}","${(m.performed_by_name || '').replace(/"/g, '""')}","${m.performed_by_dept || ''}"\n`;
         });
-        downloadCSV(csv, `Amys_House_Audit_Ledger_${new Date().toISOString().slice(0,10)}.csv`);
+        downloadCSV(csv, `Amys_House_Ledger_${currentUserDeptCode}_${new Date().toISOString().slice(0, 10)}.csv`);
     });
 
     document.getElementById('btn-export-donations').addEventListener('click', async () => {
-        if (currentUserDeptCode !== 'AD001') return;
-        const { data } = await supabase.from('donation_register_view').select('*');
+        const deptFilter = document.getElementById('filter-donations-dept').value;
+        let query = supabase.from('donation_register_view').select('*');
+        if (currentUserDeptCode !== 'AD001') query = query.eq('dept_code', currentUserDeptCode);
+        else if (deptFilter && deptFilter !== 'ALL') query = query.eq('dept_code', deptFilter);
+
+        const { data } = await query;
         if (!data || !data.length) return alert('No donations to export.');
 
-        let csv = 'Ref No,Donor,Item,Intent,Condition,Total Received,Total Used,Remaining,Unit\n';
+        let csv = 'Ref No,Department,Donor,Item,Intent,Condition,Total Received,Total Used,Remaining,Unit\n';
         data.forEach(d => {
-            csv += `"${d.donation_ref}","${d.donor_name}","${d.item_name}","${d.donor_intent}","${d.item_condition}",${d.total_received},${d.total_used},${d.remaining_balance},"${d.unit}"\n`;
+            csv += `"${d.donation_ref}","${d.department_name || ''}","${(d.donor_name || '').replace(/"/g, '""')}","${(d.item_name || '').replace(/"/g, '""')}","${d.donor_intent}","${d.item_condition}",${d.total_received},${d.total_used},${d.remaining_balance},"${d.unit}"\n`;
         });
-        downloadCSV(csv, `Amys_House_Donation_Register_${new Date().toISOString().slice(0,10)}.csv`);
+        downloadCSV(csv, `Amys_House_Donations_${currentUserDeptCode}_${new Date().toISOString().slice(0, 10)}.csv`);
     });
 
     document.getElementById('btn-export-assets').addEventListener('click', async () => {
-        const { data } = await supabase.from('assets').select('*, departments(name)');
+        const deptFilter = document.getElementById('filter-assets-dept').value;
+        let query = supabase.from('assets').select('*, departments(name, dept_code)');
+        if (currentUserDeptCode !== 'AD001') {
+            const dept = cachedDepts.find(d => d.dept_code === currentUserDeptCode);
+            if (dept) query = query.eq('department_id', dept.id);
+        } else if (deptFilter && deptFilter !== 'ALL') {
+            const dept = cachedDepts.find(d => d.dept_code === deptFilter);
+            if (dept) query = query.eq('department_id', dept.id);
+        }
+
+        const { data } = await query;
         if (!data || !data.length) return alert('No assets to export.');
 
         let csv = 'Serial Tag,Asset Name,Department,Status,Custodian,Issued To,Issued Date,Return Condition,Penalty Status,Penalty Amount (KES),Waived By,Waiver Notes\n';
         data.forEach(a => {
-            csv += `"${a.tag_or_serial || ''}","${a.item_name}","${a.departments?.name}","${a.status}","${a.custodian}","${a.issued_to || ''}","${a.issued_date || ''}","${a.return_condition || ''}","${a.penalty_status}","${a.penalty_amount}","${a.waived_by_name || ''}","${a.waiver_notes || ''}"\n`;
+            csv += `"${a.tag_or_serial || ''}","${(a.item_name || '').replace(/"/g, '""')}","${a.departments?.name || ''}","${a.status}","${a.custodian || ''}","${a.issued_to || ''}","${a.issued_date || ''}","${a.return_condition || ''}","${a.penalty_status || ''}","${a.penalty_amount || 0}","${a.waived_by_name || ''}","${(a.waiver_notes || '').replace(/"/g, '""')}"\n`;
         });
-        downloadCSV(csv, `Amys_House_Assets_${new Date().toISOString().slice(0,10)}.csv`);
+        downloadCSV(csv, `Amys_House_Assets_${currentUserDeptCode}_${new Date().toISOString().slice(0, 10)}.csv`);
     });
 
     // --------------------------------------------------------------------------
-    // 19. NETWORK STATUS MONITOR
+    // 21. NETWORK STATUS MONITOR
     // --------------------------------------------------------------------------
     const syncStatus = document.getElementById('sync-status');
     window.addEventListener('online', () => {

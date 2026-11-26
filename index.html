@@ -18,13 +18,16 @@
     <header class="bg-[#0b3b2c] text-white shadow-md sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap justify-between items-center gap-2">
             <div class="flex items-center space-x-3">
-                <img src="logo.png" alt="MSCP" class="w-10 h-10 object-contain rounded bg-white/10 p-1">
+                <img src="logo.png" alt="MSCP" class="w-10 h-10 object-contain rounded bg-white/10 p-1 shrink-0">
                 <div>
                     <h1 class="font-bold text-base md:text-lg leading-tight">MSCP Amy's House Inventory</h1>
                     <p id="user-display-role" class="text-xs text-[#e85d04] font-semibold tracking-wide">Please Log In</p>
                 </div>
             </div>
             <div class="flex items-center space-x-2 text-xs">
+                <button id="btn-install-pwa" style="display: none;" class="bg-[#e85d04] hover:bg-[#d05203] px-2.5 py-1 rounded text-white font-semibold transition">
+                    📲 Install App
+                </button>
                 <span id="sync-status" class="bg-emerald-800 border border-emerald-600 px-2.5 py-1 rounded-full text-emerald-100 flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Online
                 </span>
@@ -40,31 +43,31 @@
         <!-- Navigation Tabs -->
         <nav id="app-nav-tabs" style="display: none;" class="bg-[#07281c] border-t border-emerald-900/50 px-4">
             <div class="max-w-7xl mx-auto flex space-x-1 overflow-x-auto text-xs font-medium py-1">
-                <button data-tab="tab-stock" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5 bg-emerald-900 text-white">
-                    📦 Central Balances
+                <button data-tab="tab-stock" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5 bg-emerald-900 text-white whitespace-nowrap">
+                    📦 Store Balances
                 </button>
-                <button data-tab="tab-move" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5">
+                <button data-tab="tab-move" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5 whitespace-nowrap">
                     ➕ Record Movement
                 </button>
-                <button data-tab="tab-requests" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5">
-                    📋 Stock Requests
+                <button data-tab="tab-requests" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5 whitespace-nowrap">
+                    📋 Procurement Requests
                 </button>
-                <button data-tab="tab-ledger" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5">
+                <button data-tab="tab-ledger" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5 whitespace-nowrap">
                     📜 Movement Ledger
                 </button>
-                <button id="nav-btn-donations" data-tab="tab-donations" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5">
+                <button id="nav-btn-donations" data-tab="tab-donations" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5 whitespace-nowrap">
                     🎁 Donation Register
                 </button>
-                <button id="nav-btn-donors" data-tab="tab-donors" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5">
+                <button id="nav-btn-donors" data-tab="tab-donors" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5 whitespace-nowrap">
                     🤝 Donors Directory
                 </button>
-                <button data-tab="tab-assets" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5">
+                <button data-tab="tab-assets" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5 whitespace-nowrap">
                     💻 Asset Register
                 </button>
-                <button data-tab="tab-replenishment" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5">
+                <button data-tab="tab-replenishment" class="tab-btn px-3 py-2 rounded text-emerald-200 hover:text-white hover:bg-emerald-900 transition flex items-center gap-1.5 whitespace-nowrap">
                     🛒 Replenishment List
                 </button>
-                <button id="nav-btn-accounts" data-tab="tab-accounts" style="display: none;" class="tab-btn px-3 py-2 rounded text-amber-200 hover:text-amber-100 hover:bg-amber-950 transition flex items-center gap-1.5 font-bold">
+                <button id="nav-btn-accounts" data-tab="tab-accounts" style="display: none;" class="tab-btn px-3 py-2 rounded text-amber-200 hover:text-amber-100 hover:bg-amber-950 transition flex items-center gap-1.5 font-bold whitespace-nowrap">
                     👥 Staff & Accounts
                 </button>
             </div>
@@ -75,11 +78,9 @@
     <main id="auth-section" class="flex-grow flex items-center justify-center p-4">
         <div class="bg-white p-7 rounded-2xl shadow-xl border border-gray-100 w-full max-w-md">
             <div class="text-center mb-6">
-                <div class="w-14 h-14 bg-emerald-50 text-[#0b3b2c] rounded-2xl flex items-center justify-center mx-auto mb-2 text-2xl font-black">
-                    AH
-                </div>
-                <h2 class="text-xl font-bold text-[#0b3b2c]">Department Access</h2>
-                <p class="text-xs text-gray-500">Sign in with your role & department credentials</p>
+                <img src="logo.png" alt="MSCP" class="w-14 h-14 object-contain mx-auto mb-2 rounded-xl bg-emerald-50 p-1.5">
+                <h2 class="text-xl font-bold text-[#0b3b2c]">Department Store Access</h2>
+                <p class="text-xs text-gray-500">Sign in to your isolated department store</p>
             </div>
             
             <div id="login-error-box" style="display: none;" class="mb-4 text-xs bg-red-50 text-red-700 p-3 rounded-lg border border-red-200"></div>
@@ -88,9 +89,8 @@
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Select Role / Department</label>
                     <select id="auth-dept-code" required class="w-full p-2.5 border rounded-lg text-sm bg-gray-50 focus:ring-2 focus:ring-[#0b3b2c] outline-none">
-                        <option value="">Choose role...</option>
-                        <option value="AD001">AD001 - Executive Admin (Dorothy - Supervisory Oversight)</option>
-                        <option value="ST001">ST001 - Central Store (Edward - Main Physical Warehouse)</option>
+                        <option value="">Choose department...</option>
+                        <option value="AD001">AD001 - Executive Admin (Dorothy - All Access & Oversight)</option>
                         <option value="AH001">AH001 - Amy's House (Dotty - Residential Department)</option>
                         <option value="FC001">FC001 - Family Care (Paul)</option>
                         <option value="ES001">ES001 - Education Support (Teacher Mary)</option>
@@ -101,7 +101,7 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Operator Staff Name</label>
-                    <input type="text" id="auth-staff-name" required placeholder="e.g. Dorothy, Dotty, Edward, Paul" class="w-full p-2.5 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-[#0b3b2c]">
+                    <input type="text" id="auth-staff-name" required placeholder="e.g. Dorothy, Dotty, Teacher Mary, Paul" class="w-full p-2.5 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-[#0b3b2c]">
                 </div>
 
                 <div>
@@ -110,7 +110,7 @@
                 </div>
 
                 <button type="submit" id="login-submit-btn" class="w-full bg-[#0b3b2c] hover:bg-[#07281c] text-white font-semibold py-2.5 rounded-lg shadow transition">
-                    Unlock System
+                    Unlock Department Store
                 </button>
             </form>
         </div>
@@ -131,34 +131,35 @@
                 </button>
             </div>
             <div id="action-centre-drawer" class="p-3 hidden bg-white">
-                <div class="flex items-center gap-2 mb-2 pb-2 border-b text-xs">
+                <div class="flex items-center gap-2 mb-2 pb-2 border-b text-xs flex-wrap">
                     <span class="text-gray-500 font-medium">Filter Alerts:</span>
                     <button type="button" onclick="window.filterActionCentre('ALL')" class="ac-filter-btn px-2 py-0.5 rounded bg-gray-200 font-semibold text-gray-800">All</button>
-                    <button type="button" onclick="window.filterActionCentre('REQUEST_PENDING')" class="ac-filter-btn px-2 py-0.5 rounded hover:bg-gray-100 text-blue-700">Requisitions</button>
+                    <button type="button" onclick="window.filterActionCentre('REQUEST_PENDING')" class="ac-filter-btn px-2 py-0.5 rounded hover:bg-gray-100 text-blue-700">Requests</button>
                     <button type="button" onclick="window.filterActionCentre('EXPIRED')" class="ac-filter-btn px-2 py-0.5 rounded hover:bg-gray-100 text-red-700">Expired</button>
+                    <button type="button" onclick="window.filterActionCentre('EXPIRING_SOON')" class="ac-filter-btn px-2 py-0.5 rounded hover:bg-gray-100 text-amber-700">Expiring Soon</button>
                     <button type="button" onclick="window.filterActionCentre('LOW_STOCK')" class="ac-filter-btn px-2 py-0.5 rounded hover:bg-gray-100 text-orange-700">Low / Out of Stock</button>
                 </div>
                 <div id="action-centre-items" class="max-h-60 overflow-y-auto divide-y divide-gray-100 text-xs"></div>
             </div>
         </section>
 
-        <!-- TAB 1: Stock Balances -->
+        <!-- TAB 1: Store Balances -->
         <section id="tab-stock" class="tab-content space-y-4">
             <div id="admin-org-summary-bar" style="display: none;" class="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div class="bg-white p-3.5 rounded-xl border shadow-sm">
-                    <span class="text-xs text-gray-500 font-medium">Total Commodities</span>
+                    <span class="text-xs text-gray-500 font-medium">Active Catalog Items</span>
                     <p id="counter-total-items" class="text-lg font-bold text-gray-900">0</p>
                 </div>
                 <div class="bg-white p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/30 shadow-sm">
-                    <span class="text-xs text-emerald-800 font-semibold">Central Warehouse Stock</span>
+                    <span class="text-xs text-emerald-800 font-semibold">Amy's House Stock (AH001)</span>
                     <p id="counter-central-stock" class="text-lg font-bold text-emerald-700">0</p>
                 </div>
                 <div class="bg-white p-3.5 rounded-xl border border-blue-200 bg-blue-50/30 shadow-sm">
-                    <span class="text-xs text-blue-800 font-semibold">Department Reserves</span>
+                    <span class="text-xs text-blue-800 font-semibold">All Departments Units</span>
                     <p id="counter-dept-stock" class="text-lg font-bold text-blue-700">0</p>
                 </div>
                 <div class="bg-white p-3.5 rounded-xl border border-amber-200 bg-amber-50/30 shadow-sm">
-                    <span class="text-xs text-amber-900 font-semibold">Total Stock Valuation</span>
+                    <span class="text-xs text-amber-900 font-semibold">Organization Valuation</span>
                     <p id="counter-total-valuation" class="text-lg font-bold text-[#0b3b2c]">KES 0.00</p>
                 </div>
             </div>
@@ -166,34 +167,37 @@
             <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-lg font-bold text-[#0b3b2c]">Central Store & Department Inventory</h2>
-                        <p id="stock-scope-desc" class="text-xs text-gray-500">Live commodities held across departments sorted by category</p>
+                        <h2 class="text-lg font-bold text-[#0b3b2c]">Department Store Balances</h2>
+                        <p id="stock-scope-desc" class="text-xs text-gray-500">Live inventory automatically calculated for your department store</p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button id="btn-export-stock" class="bg-gray-100 hover:bg-gray-200 text-gray-700 border px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1">
-                            📥 Export Inventory CSV
-                        </button>
-                    </div>
+                    <button id="btn-export-stock" class="bg-gray-100 hover:bg-gray-200 text-gray-700 border px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 self-start md:self-auto">
+                        📥 Export Inventory CSV
+                    </button>
                 </div>
 
-                <!-- Comprehensive Stock Level & Depletion Filters -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 pt-2 border-t text-xs">
-                    <input type="text" id="filter-stock-search" placeholder="🔍 Search commodity name..." class="p-2 border rounded-lg outline-none bg-gray-50 focus:bg-white">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2 pt-2 border-t text-xs">
+                    <input type="text" id="filter-stock-search" placeholder="🔍 Search item name..." class="p-2 border rounded-lg outline-none bg-gray-50 focus:bg-white">
+                    <select id="filter-stock-nature" class="p-2 border rounded-lg outline-none bg-gray-50 font-semibold text-emerald-900">
+                        <option value="ALL">All Item Natures</option>
+                        <option value="perishable">Perishables (Expiry Tracked)</option>
+                        <option value="non_perishable">Non-Perishable Consumables</option>
+                        <option value="book">Books & Publications</option>
+                    </select>
                     <select id="filter-stock-category" class="p-2 border rounded-lg outline-none bg-gray-50 font-semibold text-[#0b3b2c]">
                         <option value="ALL">All Categories</option>
-                        <option value="Food">Food Commodities</option>
-                        <option value="Non-Food">Non-Food Supplies</option>
+                        <option value="Food">Food</option>
+                        <option value="Non-Food">Non-Food</option>
                         <option value="Stationery">Stationery & Books</option>
                         <option value="Farm Produce">Farm Produce</option>
                     </select>
                     <select id="filter-stock-dept" class="p-2 border rounded-lg outline-none bg-gray-50">
-                        <option value="ALL">All Locations</option>
+                        <option value="ALL">All Departments</option>
                     </select>
                     <select id="filter-stock-health" class="p-2 border rounded-lg outline-none bg-gray-50 font-semibold">
                         <option value="ALL">All Stock Levels</option>
                         <option value="IN_STOCK">📦 In Stock (> 0 Only)</option>
-                        <option value="LOW">⚠️ Low Stock (At or Below Threshold)</option>
-                        <option value="OUT_OF_STOCK">🔴 Depleted / Out of Stock (0 Only)</option>
+                        <option value="LOW">⚠️ Low Stock</option>
+                        <option value="OUT_OF_STOCK">🔴 Out of Stock (0 Only)</option>
                         <option value="HEALTHY">✓ Healthy Stock Only</option>
                     </select>
                 </div>
@@ -204,13 +208,13 @@
                     <table class="w-full text-left text-sm">
                         <thead class="bg-emerald-50 text-[#0b3b2c] text-xs uppercase border-b border-emerald-100">
                             <tr>
-                                <th class="p-3">Item Name</th>
+                                <th class="p-3">Item & Nature</th>
                                 <th class="p-3">Category</th>
-                                <th class="p-3">Storage Location</th>
-                                <th class="p-3">Current Balance</th>
-                                <th class="p-3">Unit Price</th>
+                                <th class="p-3">Department</th>
+                                <th class="p-3">Balance</th>
+                                <th class="p-3">Std Unit Price</th>
                                 <th class="p-3">Valuation</th>
-                                <th class="p-3">Stock Status</th>
+                                <th class="p-3">Status & Expiry</th>
                                 <th class="p-3 text-right">Actions</th>
                             </tr>
                         </thead>
@@ -225,8 +229,8 @@
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 space-y-5">
                 <div class="border-b pb-3 flex flex-wrap justify-between items-center gap-2">
                     <div>
-                        <h2 class="text-lg font-bold text-[#0b3b2c]">Record Stock Movement</h2>
-                        <p class="text-xs text-gray-500">Inbound supplies enter Central Store; outbound distributes to departments</p>
+                        <h2 class="text-lg font-bold text-[#0b3b2c]">Record Department Stock Movement</h2>
+                        <p class="text-xs text-gray-500">Isolated to each department store; Admin can record for any department</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <button type="button" id="btn-toggle-multi-item" class="text-xs bg-emerald-50 hover:bg-emerald-100 text-[#0b3b2c] border border-emerald-300 px-3 py-1.5 rounded-lg font-bold transition">
@@ -245,15 +249,15 @@
                             <label class="block text-xs font-semibold text-gray-700 mb-1">Movement Type</label>
                             <select id="movement_type" required class="w-full p-2.5 border rounded-lg text-sm bg-gray-50 focus:ring-2 focus:ring-[#0b3b2c] outline-none">
                                 <option value="">Select type...</option>
-                                <option value="Purchase">Purchase (Inflow to Central Store)</option>
-                                <option value="Donation (Amy's House)">Donation for Amy's House (Inflow to Central)</option>
-                                <option value="Donation (Department)">Donation Earmarked for Department (Inflow)</option>
-                                <option value="Farm Produce">Farm Produce / Harvest (Inflow to Central)</option>
-                                <option value="Transfer to Department">🔄 Central Issue / Transfer to Department</option>
-                                <option value="Weekly Supply">Weekly Supply (Out - Regular Friday)</option>
-                                <option value="Top-up">Top-up (Out - Extra supply)</option>
+                                <option value="Purchase">Purchase (Inflow to Department)</option>
+                                <option value="Donation (Department)">Donation Received (Inflow)</option>
+                                <option value="Donation (Amy's House)">Donation (Unrestricted / Amy's House)</option>
+                                <option value="Farm Produce">Farm Produce / Harvest (Inflow)</option>
+                                <option value="Opening Balance">Opening Balance / Stock Take Adjustment (In)</option>
                                 <option value="Department Consumption">Department Internal Consumption (Out)</option>
-                                <option value="Spoilage or Loss">Spoilage / Loss (Out)</option>
+                                <option value="Weekly Supply">Weekly Supply Use (Out)</option>
+                                <option value="Top-up">Top-up Use (Out)</option>
+                                <option value="Spoilage or Loss">Spoilage / Expired / Loss (Out)</option>
                             </select>
                         </div>
 
@@ -261,23 +265,8 @@
                             <label class="block text-xs font-semibold text-gray-700 mb-1">Direction</label>
                             <select id="direction" required class="w-full p-2.5 border rounded-lg text-sm bg-gray-100 font-semibold text-[#0b3b2c] outline-none">
                                 <option value="In">In (+ Stock Received)</option>
-                                <option value="Out">Out (- Stock Issued / Consumed)</option>
+                                <option value="Out">Out (- Stock Consumed / Used)</option>
                             </select>
-                        </div>
-                    </div>
-
-                    <!-- Destination Panel for Transfers -->
-                    <div id="transfer-destination-fields" style="display: none;" class="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl space-y-3">
-                        <span class="text-xs font-bold text-blue-900 uppercase tracking-wide">🔄 Issue to Department Route</span>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-700 mb-1">Destination Department</label>
-                                <select id="transfer_dest_dept_id" class="w-full p-2 border rounded-lg text-sm bg-white outline-none"></select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-700 mb-1">Officer / Staff Collecting Item</label>
-                                <input type="text" id="recipient_name" placeholder="e.g. Dotty, Teacher Mary, Paul" class="w-full p-2 border rounded-lg text-sm outline-none">
-                            </div>
                         </div>
                     </div>
 
@@ -300,7 +289,7 @@
                                     <label class="block text-xs font-semibold text-gray-700">Donation Ref No.</label>
                                     <span class="text-[10px] bg-green-100 text-green-800 px-1.5 py-0.2 rounded font-mono font-bold">Auto</span>
                                 </div>
-                                <input type="text" id="donation_ref" placeholder="e.g. AH/DR/001" class="w-full p-2 border rounded-lg text-sm font-mono font-bold text-[#0b3b2c] bg-white outline-none">
+                                <input type="text" id="donation_ref" placeholder="e.g. ES/DR/001" class="w-full p-2 border rounded-lg text-sm font-mono font-bold text-[#0b3b2c] bg-white outline-none">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-gray-700 mb-1">Condition</label>
@@ -316,21 +305,25 @@
                     <!-- Item & Department -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">Item to Move (Type or Select)</label>
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="block text-xs font-semibold text-gray-700">Item to Move (Type or Select)</label>
+                                <span id="item-nature-tag" class="text-[10px] font-bold text-emerald-700 uppercase"></span>
+                            </div>
                             <input list="items-datalist" id="item_search_input" required placeholder="Type item name..." class="w-full p-2.5 border rounded-lg text-sm bg-gray-50 focus:bg-white focus:ring-2 focus:ring-[#0b3b2c] outline-none">
                             <datalist id="items-datalist"></datalist>
                             <input type="hidden" id="item_id">
+                            <div id="item-avail-hint" class="text-[11px] text-gray-500 mt-1"></div>
                         </div>
 
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">Source Department / Storeroom</label>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Department Storeroom</label>
                             <select id="department_id" required class="w-full p-2.5 border rounded-lg text-sm bg-gray-50 focus:ring-2 focus:ring-[#0b3b2c] outline-none">
                                 <option value="">Select Department...</option>
                             </select>
                         </div>
                     </div>
 
-                    <!-- Quantity, Unit Price & Expiry -->
+                    <!-- Quantity, Unit Price & Dynamic Expiry -->
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label class="block text-xs font-semibold text-gray-700 mb-1">Quantity</label>
@@ -339,13 +332,34 @@
                         <div>
                             <div class="flex justify-between items-center mb-1">
                                 <label class="block text-xs font-semibold text-gray-700">Unit Price (KES)</label>
-                                <span id="item-current-price-hint" class="text-[10px] text-gray-400"></span>
+                                <span id="item-current-price-hint" class="text-[10px] text-emerald-700 font-semibold"></span>
                             </div>
-                            <input type="number" id="unit_price" step="0.01" min="0" placeholder="e.g. 160" class="w-full p-2.5 border rounded-lg text-sm outline-none">
+                            <input type="number" id="unit_price" step="0.01" min="0" placeholder="Auto-filled" class="w-full p-2.5 border rounded-lg text-sm outline-none font-mono">
+                        </div>
+                        <div id="item-expiry-field">
+                            <label class="block text-xs font-semibold text-orange-800 mb-1">Expiry Date (Perishables)</label>
+                            <input type="date" id="expiry_date" class="w-full p-2.5 border border-orange-200 rounded-lg text-sm bg-orange-50/30 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Book Metadata Fields (Shown only when item_nature === 'book') -->
+                    <div id="item-book-fields" style="display: none;" class="p-3.5 bg-blue-50/70 border border-blue-200 rounded-xl grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-blue-900 mb-1">📚 Book Genre / Subject</label>
+                            <select id="book_genre" class="w-full p-2 border rounded-lg text-sm bg-white outline-none">
+                                <option value="General">General</option>
+                                <option value="Fiction / Storybook">Fiction / Storybook</option>
+                                <option value="Mathematics">Mathematics</option>
+                                <option value="Sciences">Sciences</option>
+                                <option value="Languages / Literature">Languages / Literature</option>
+                                <option value="Social Studies / Humanities">Social Studies / Humanities</option>
+                                <option value="Reference / Dictionary">Reference / Dictionary</option>
+                                <option value="Religious / Moral">Religious / Moral</option>
+                            </select>
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">Expiry Date (Perishables)</label>
-                            <input type="date" id="expiry_date" class="w-full p-2.5 border rounded-lg text-sm outline-none">
+                            <label class="block text-xs font-semibold text-blue-900 mb-1">Book / Catalog Code</label>
+                            <input type="text" id="book_code" placeholder="e.g. ES/BK/014" class="w-full p-2 border rounded-lg text-sm bg-white font-mono outline-none">
                         </div>
                     </div>
 
@@ -369,8 +383,8 @@
                             <input type="number" id="people_count" min="1" placeholder="e.g. 45" class="w-full p-2.5 border rounded-lg text-sm outline-none">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">Specific Notes / Purpose</label>
-                            <input type="text" id="reason" placeholder="Specific comments..." class="w-full p-2.5 border rounded-lg text-sm outline-none">
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Specific Notes / Recipient</label>
+                            <input type="text" id="reason" placeholder="Specific comments or staff name..." class="w-full p-2.5 border rounded-lg text-sm outline-none">
                         </div>
                     </div>
 
@@ -379,26 +393,27 @@
                     </button>
                 </form>
 
-                <!-- MULTI-ITEM BATCH DISTRIBUTION TABLE -->
+                <!-- MULTI-ITEM BATCH MOVEMENT TABLE (ISOLATED PER DEPARTMENT) -->
                 <div id="multi-item-batch-section" class="hidden space-y-4 pt-2">
                     <div class="p-4 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-3">
-                        <span class="text-xs font-bold text-[#0b3b2c] uppercase tracking-wide">📦 Multi-Item Batch Issuance</span>
+                        <span class="text-xs font-bold text-[#0b3b2c] uppercase tracking-wide">📦 Multi-Item Batch Entry (Department Store)</span>
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                             <div>
-                                <label class="block font-semibold mb-1">Movement Purpose</label>
+                                <label class="block font-semibold mb-1">Movement Type</label>
                                 <select id="batch_movement_type" class="w-full p-2 border rounded-lg bg-white">
-                                    <option value="Weekly Supply">Weekly Supply (Regular Friday)</option>
-                                    <option value="Transfer to Department">Transfer to Department</option>
-                                    <option value="Top-up">Batch Top-up</option>
+                                    <option value="Purchase">Batch Purchase (In)</option>
+                                    <option value="Department Consumption">Batch Consumption / Use (Out)</option>
+                                    <option value="Weekly Supply">Weekly Supply Use (Out)</option>
+                                    <option value="Top-up">Top-up Use (Out)</option>
                                 </select>
                             </div>
                             <div>
-                                <label class="block font-semibold mb-1">Receiving Department</label>
-                                <select id="batch_dest_dept_id" class="w-full p-2 border rounded-lg bg-white"></select>
+                                <label class="block font-semibold mb-1">Department Store</label>
+                                <select id="batch_dept_id" class="w-full p-2 border rounded-lg bg-white"></select>
                             </div>
                             <div>
-                                <label class="block font-semibold mb-1">Staff Collecting Batch</label>
-                                <input type="text" id="batch_recipient_name" placeholder="e.g. Dotty, Paul" class="w-full p-2 border rounded-lg bg-white">
+                                <label class="block font-semibold mb-1">Batch Note / Staff Name</label>
+                                <input type="text" id="batch_recipient_name" placeholder="e.g. Friday market list / Dotty" class="w-full p-2 border rounded-lg bg-white">
                             </div>
                         </div>
                     </div>
@@ -408,9 +423,10 @@
                             <thead class="bg-gray-50 border-b">
                                 <tr>
                                     <th class="p-2.5">Item</th>
-                                    <th class="p-2.5 w-32">Available in Store</th>
-                                    <th class="p-2.5 w-32">Quantity to Issue</th>
-                                    <th class="p-2.5 text-right w-16">Remove</th>
+                                    <th class="p-2.5 w-28">Available</th>
+                                    <th class="p-2.5 w-28">Unit Price</th>
+                                    <th class="p-2.5 w-28">Quantity</th>
+                                    <th class="p-2.5 text-right w-14">Remove</th>
                                 </tr>
                             </thead>
                             <tbody id="batch-items-table-body" class="divide-y divide-gray-100"></tbody>
@@ -431,16 +447,19 @@
             </div>
         </section>
 
-        <!-- TAB 3: Stock Requests Pipeline -->
+        <!-- TAB 3: Procurement & Supply Requests Pipeline -->
         <section id="tab-requests" class="tab-content space-y-4 hidden">
             <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-lg font-bold text-[#0b3b2c]">Department Stock Requisitions</h2>
-                    <p class="text-xs text-gray-500">Departments request items from Central Store; Storekeeper or Admin fulfills in 1-click</p>
+                    <h2 class="text-lg font-bold text-[#0b3b2c]">Department Procurement Requests</h2>
+                    <p class="text-xs text-gray-500">Departments request items needed; Admin (Dorothy) approves & fulfills directly into that department's store</p>
                 </div>
-                <button type="button" id="btn-open-request-modal" class="bg-[#0b3b2c] hover:bg-[#07281c] text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow transition self-start md:self-auto">
-                    + Raise New Requisition
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="filter-requests-dept" class="text-xs border rounded-lg p-2 bg-gray-50"></select>
+                    <button type="button" id="btn-open-request-modal" class="bg-[#0b3b2c] hover:bg-[#07281c] text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow transition">
+                        + Raise New Request
+                    </button>
+                </div>
             </div>
 
             <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
@@ -451,7 +470,7 @@
                                 <th class="p-2.5">Request ID</th>
                                 <th class="p-2.5">Department</th>
                                 <th class="p-2.5">Requested By</th>
-                                <th class="p-2.5">Target Pickup Date</th>
+                                <th class="p-2.5">Target Date</th>
                                 <th class="p-2.5">Urgency</th>
                                 <th class="p-2.5">Items & Quantities</th>
                                 <th class="p-2.5">Status</th>
@@ -469,27 +488,33 @@
             <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-lg font-bold text-[#0b3b2c]">Movement Audit Ledger</h2>
-                        <p class="text-xs text-gray-500">Every single transaction entered into the store is permanently tracked.</p>
+                        <h2 class="text-lg font-bold text-[#0b3b2c]">Department Movement Audit Ledger</h2>
+                        <p class="text-xs text-gray-500">Permanent audit trail of every inflow and outflow</p>
                     </div>
                     <button id="btn-export-ledger" class="bg-gray-100 hover:bg-gray-200 text-gray-700 border px-3 py-1.5 rounded-lg text-xs font-medium transition self-start md:self-auto">
-                        📥 Export Ledger
+                        📥 Export Ledger CSV
                     </button>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 pt-2 border-t text-xs">
-                    <input type="text" id="filter-ledger-search" placeholder="🔍 Search item, operator, reason, or TXN code..." class="p-2 border rounded-lg outline-none bg-gray-50 focus:bg-white">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2 pt-2 border-t text-xs">
+                    <input type="text" id="filter-ledger-search" placeholder="🔍 Search item, operator, genre, or TXN..." class="p-2 border rounded-lg outline-none bg-gray-50 focus:bg-white">
                     <select id="filter-ledger-type" class="p-2 border rounded-lg outline-none bg-gray-50 font-semibold">
                         <option value="ALL">All Movement Types</option>
-                        <option value="Top-up">Top-ups Only</option>
-                        <option value="Weekly Supply">Weekly Supplies</option>
                         <option value="Purchase">Purchases</option>
-                        <option value="Transfer to Department">Department Transfers</option>
-                        <option value="Department Consumption">Department Consumptions</option>
+                        <option value="Donation">All Donations</option>
+                        <option value="Department Consumption">Department Consumption</option>
+                        <option value="Weekly Supply">Weekly Supply</option>
+                        <option value="Top-up">Top-ups</option>
                         <option value="Spoilage or Loss">Spoilage / Loss</option>
                     </select>
+                    <select id="filter-ledger-nature" class="p-2 border rounded-lg outline-none bg-gray-50">
+                        <option value="ALL">All Item Natures</option>
+                        <option value="perishable">Perishables / Food</option>
+                        <option value="non_perishable">Non-Perishable</option>
+                        <option value="book">Books & Publications</option>
+                    </select>
                     <select id="filter-ledger-dept" class="p-2 border rounded-lg outline-none bg-gray-50">
-                        <option value="ALL">All Storage Locations</option>
+                        <option value="ALL">All Departments</option>
                     </select>
                     <input type="date" id="filter-ledger-date" class="p-2 border rounded-lg outline-none bg-gray-50">
                 </div>
@@ -504,9 +529,9 @@
                                 <th class="p-2.5">Date / Time</th>
                                 <th class="p-2.5">Type</th>
                                 <th class="p-2.5">Item</th>
-                                <th class="p-2.5">Owner Dept</th>
-                                <th class="p-2.5">Flow & Quantity</th>
-                                <th class="p-2.5">Recipient / Purpose</th>
+                                <th class="p-2.5">Department</th>
+                                <th class="p-2.5">Flow & Cost</th>
+                                <th class="p-2.5">Details / Genre / Expiry</th>
                                 <th class="p-2.5">Logged By</th>
                             </tr>
                         </thead>
@@ -516,21 +541,22 @@
             </div>
         </section>
 
-        <!-- TAB 5: Donation Register (Admin Only) -->
+        <!-- TAB 5: Donation Register (Isolated per Dept, Admin sees All + Filter) -->
         <section id="tab-donations" class="tab-content space-y-4 hidden">
             <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm space-y-3">
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
                         <h2 class="text-lg font-bold text-[#0b3b2c]">Donation Register</h2>
-                        <p class="text-xs text-gray-500">Every gift received, donor intent, consumption, and balance remaining</p>
+                        <p class="text-xs text-gray-500">Track gifts received by your department, donor intent, and remaining balances</p>
                     </div>
                     <button id="btn-export-donations" class="bg-gray-100 hover:bg-gray-200 text-gray-700 border px-3 py-1.5 rounded-lg text-xs font-medium transition self-start md:self-auto">
-                        📥 Export Register
+                        📥 Export Register CSV
                     </button>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 pt-2 border-t text-xs">
                     <input type="text" id="filter-donations-search" placeholder="🔍 Search Ref No, Donor, Item..." class="p-2 border rounded-lg outline-none bg-gray-50 focus:bg-white">
+                    <select id="filter-donations-dept" class="p-2 border rounded-lg outline-none bg-gray-50"></select>
                     <select id="filter-donations-intent" class="p-2 border rounded-lg outline-none bg-gray-50">
                         <option value="ALL">All Donor Intents</option>
                         <option value="Unrestricted">Unrestricted (Amy's House)</option>
@@ -550,10 +576,10 @@
                         <thead class="bg-orange-50 text-orange-950 uppercase border-b border-orange-100">
                             <tr>
                                 <th class="p-2.5">Ref No.</th>
+                                <th class="p-2.5">Department</th>
                                 <th class="p-2.5">Donor</th>
                                 <th class="p-2.5">Item</th>
-                                <th class="p-2.5">Donor Intent</th>
-                                <th class="p-2.5">Condition</th>
+                                <th class="p-2.5">Intent & Condition</th>
                                 <th class="p-2.5">Received</th>
                                 <th class="p-2.5">Used</th>
                                 <th class="p-2.5 font-bold">Remaining</th>
@@ -565,12 +591,12 @@
             </div>
         </section>
 
-        <!-- TAB 6: Donors Directory (Admin Only) -->
+        <!-- TAB 6: Donors Directory (Isolated per Dept, Admin sees All + Filter) -->
         <section id="tab-donors" class="tab-content space-y-4 hidden">
             <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-lg font-bold text-[#0b3b2c]">Donors Directory</h2>
-                    <p class="text-xs text-gray-500">Track partner donors, unique donor numbers, and sort by latest activity</p>
+                    <h2 class="text-lg font-bold text-[#0b3b2c]">Department Donors Directory</h2>
+                    <p class="text-xs text-gray-500">Manage partner donors, unique donor numbers, and donation history</p>
                 </div>
                 <div class="flex items-center gap-2 self-start md:self-auto">
                     <button id="btn-export-donors" class="bg-gray-100 hover:bg-gray-200 text-gray-700 border px-3 py-1.5 rounded-lg text-xs font-semibold transition">
@@ -583,9 +609,9 @@
             </div>
 
             <div class="bg-white p-3 rounded-xl border border-gray-200 shadow-sm flex flex-wrap items-center justify-between gap-3 text-xs">
-                <input type="text" id="filter-donor-search" placeholder="🔍 Search by name, donor number, or phone..." class="p-2 border rounded-lg outline-none bg-gray-50 w-full sm:w-80">
-                <div class="flex items-center gap-2">
-                    <span class="text-gray-600 font-medium">Sort by Last Donation:</span>
+                <input type="text" id="filter-donor-search" placeholder="🔍 Search by name, donor number, or phone..." class="p-2 border rounded-lg outline-none bg-gray-50 w-full sm:w-72">
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="filter-donors-dept" class="p-2 border rounded-lg outline-none bg-gray-50"></select>
                     <select id="sort-donor-activity" class="p-2 border rounded-lg outline-none bg-gray-50 font-semibold text-[#0b3b2c]">
                         <option value="LATEST_FIRST">Latest to Oldest</option>
                         <option value="OLDEST_FIRST">Oldest to Latest</option>
@@ -601,10 +627,11 @@
                             <tr>
                                 <th class="p-2.5">Donor Code</th>
                                 <th class="p-2.5">Donor Name</th>
+                                <th class="p-2.5">Department</th>
                                 <th class="p-2.5">Phone Number</th>
                                 <th class="p-2.5">Contact Notes</th>
-                                <th class="p-2.5">Last Active Donation</th>
-                                <th class="p-2.5">Total Donations</th>
+                                <th class="p-2.5">Last Donation</th>
+                                <th class="p-2.5">Total Gifts</th>
                                 <th class="p-2.5 text-right">Actions</th>
                             </tr>
                         </thead>
@@ -614,7 +641,7 @@
             </div>
         </section>
 
-        <!-- TAB 7: Asset Register (Tracking by Unique Serial/Tag) -->
+        <!-- TAB 7: Asset Register -->
         <section id="tab-assets" class="tab-content space-y-4 hidden">
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                 <div class="bg-white p-3 rounded-xl border shadow-sm">
@@ -639,7 +666,7 @@
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
                         <h2 class="text-lg font-bold text-[#0b3b2c]">Durable Asset Register & Serial Tracking</h2>
-                        <p class="text-xs text-gray-500">Each asset tracked by unique serial tag across department custody</p>
+                        <p class="text-xs text-gray-500">Track TVs, laptops, machines, and furniture by unique serial tag per department</p>
                     </div>
                     <div class="flex items-center gap-2 self-start md:self-auto">
                         <button id="btn-open-asset-modal" class="bg-[#0b3b2c] hover:bg-[#07281c] text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow transition">
@@ -696,10 +723,11 @@
         <section id="tab-replenishment" class="tab-content space-y-4 hidden">
             <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-lg font-bold text-[#0b3b2c]">Replenishment & Market List</h2>
-                    <p class="text-xs text-gray-500">Universal shopping & farm harvest procurement list based on live store deficits</p>
+                    <h2 class="text-lg font-bold text-[#0b3b2c]">Replenishment & Shopping List</h2>
+                    <p class="text-xs text-gray-500">Items below reorder threshold based on your department store balances</p>
                 </div>
-                <div class="flex items-center gap-2 self-start md:self-auto">
+                <div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+                    <select id="filter-replenish-dept" class="text-xs border rounded-lg p-2 bg-gray-50"></select>
                     <div id="total-market-budget" class="text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200 px-3 py-1.5 rounded-lg">
                         Estimated Budget: KES 0.00
                     </div>
@@ -715,12 +743,12 @@
                         <thead class="bg-amber-50 text-amber-950 uppercase border-b border-amber-200">
                             <tr>
                                 <th class="p-2.5">Item</th>
+                                <th class="p-2.5">Department</th>
                                 <th class="p-2.5">Category</th>
                                 <th class="p-2.5">Current Stock</th>
-                                <th class="p-2.5">Reorder Threshold</th>
-                                <th class="p-2.5 font-bold text-red-700">Recommended Order</th>
-                                <th class="p-2.5">Source / Channel</th>
-                                <th class="p-2.5">Latest Unit Price</th>
+                                <th class="p-2.5">Threshold</th>
+                                <th class="p-2.5 font-bold text-red-700">Order Qty</th>
+                                <th class="p-2.5">Unit Price</th>
                                 <th class="p-2.5 text-right font-bold">Total Budget</th>
                             </tr>
                         </thead>
@@ -735,7 +763,7 @@
             <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
                 <div>
                     <h2 class="text-lg font-bold text-[#0b3b2c]">Staff & Department Accounts</h2>
-                    <p class="text-xs text-gray-500">Manage assigned operators, roles, and department login credentials</p>
+                    <p class="text-xs text-gray-500">Manage assigned operators, roles, and department login records</p>
                 </div>
                 <button id="btn-open-new-staff-modal" class="bg-[#0b3b2c] hover:bg-[#07281c] text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow transition self-start md:self-auto">
                     + Add Staff Account
@@ -749,7 +777,7 @@
                             <tr>
                                 <th class="p-2.5">Dept Code</th>
                                 <th class="p-2.5">Assigned Staff Name</th>
-                                <th class="p-2.5">Login Email</th>
+                                <th class="p-2.5">Internal ID</th>
                                 <th class="p-2.5">System Role</th>
                                 <th class="p-2.5">Status</th>
                                 <th class="p-2.5 text-right">Actions</th>
@@ -773,12 +801,12 @@
             <div class="flex items-center gap-3">
                 <span class="text-2xl">🚫</span>
                 <div>
-                    <h3 class="text-base font-bold text-red-700">Distribution Blocked: Insufficient Stock!</h3>
-                    <p class="text-xs text-gray-500">Inventory cannot drop below zero.</p>
+                    <h3 class="text-base font-bold text-red-700">Outflow Blocked: Insufficient Stock!</h3>
+                    <p class="text-xs text-gray-500">Department balance cannot drop below zero.</p>
                 </div>
             </div>
             <div id="blocked-stock-details" class="p-3 bg-red-50 rounded-lg text-xs text-red-900 font-mono space-y-1"></div>
-            <p class="text-xs text-gray-600">Please restock or top-up this commodity into the Central Store before attempting distribution.</p>
+            <p class="text-xs text-gray-600">Please record a Purchase, Donation, or Opening Balance into this department store first.</p>
             <div class="flex justify-end space-x-2 pt-2 border-t">
                 <button type="button" onclick="document.getElementById('modal-stock-blocked').classList.add('hidden')" class="px-3 py-1.5 border rounded-lg text-xs font-semibold hover:bg-gray-100">Close</button>
                 <button type="button" id="btn-redirect-purchase" class="px-4 py-1.5 bg-[#0b3b2c] hover:bg-[#07281c] text-white text-xs font-semibold rounded-lg">➕ Restock This Item Now</button>
@@ -790,7 +818,7 @@
     <div id="modal-quick-edit-item" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl">
             <h3 class="text-base font-bold text-[#0b3b2c] mb-1">Edit Commodity & Price</h3>
-            <p class="text-xs text-gray-500 mb-4">Amend standard catalog pricing, units, or reorder levels</p>
+            <p class="text-xs text-gray-500 mb-4">Amend standard catalog pricing, item nature, or reorder levels</p>
             <form id="form-quick-edit-item" class="space-y-3 text-xs">
                 <input type="hidden" id="edit_item_id">
                 <div>
@@ -807,10 +835,18 @@
                         <select id="edit_item_category" class="w-full p-2 border rounded-lg text-sm bg-gray-50 outline-none">
                             <option value="Food">Food</option>
                             <option value="Non-Food">Non-Food</option>
-                            <option value="Stationery">Stationery</option>
+                            <option value="Stationery">Stationery & Books</option>
                             <option value="Farm Produce">Farm Produce</option>
                         </select>
                     </div>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Item Nature</label>
+                    <select id="edit_item_nature" class="w-full p-2 border rounded-lg text-sm bg-gray-50 outline-none">
+                        <option value="perishable">Perishable (Tracks Expiry Date)</option>
+                        <option value="non_perishable">Non-Perishable Consumable</option>
+                        <option value="book">Book / Publication (Tracks Genre & Code)</option>
+                    </select>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
@@ -821,10 +857,6 @@
                         <label class="block font-semibold mb-1">Reorder Threshold</label>
                         <input type="number" id="edit_item_reorder" step="1" required class="w-full p-2 border rounded-lg text-sm outline-none font-mono">
                     </div>
-                </div>
-                <div class="flex items-center space-x-2 pt-1">
-                    <input type="checkbox" id="edit_item_perishable" class="rounded text-[#0b3b2c]">
-                    <label for="edit_item_perishable" class="font-medium">Perishable commodity</label>
                 </div>
                 <div class="flex justify-end space-x-2 pt-3 border-t">
                     <button type="button" onclick="document.getElementById('modal-quick-edit-item').classList.add('hidden')" class="px-3 py-2 border rounded-lg hover:bg-gray-100">Cancel</button>
@@ -870,12 +902,12 @@
     <!-- Requisition Modal -->
     <div id="modal-raise-request" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
-            <h3 class="text-base font-bold text-[#0b3b2c] mb-1">Raise Department Stock Requisition</h3>
-            <p class="text-xs text-gray-500 mb-2">Request consumables or supplies from Central Store</p>
+            <h3 class="text-base font-bold text-[#0b3b2c] mb-1">Raise Department Procurement Request</h3>
+            <p class="text-xs text-gray-500 mb-2">Request items for purchase/approval by Admin into your department store</p>
             <form id="form-raise-request" class="space-y-3 text-xs">
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="block font-semibold mb-1">Target Pickup Date</label>
+                        <label class="block font-semibold mb-1">Target Needed Date</label>
                         <input type="date" id="req_pickup_date" required class="w-full p-2 border rounded-lg text-sm outline-none">
                     </div>
                     <div>
@@ -905,12 +937,12 @@
 
                 <div>
                     <label class="block font-semibold mb-1">Specific Purpose / Notes</label>
-                    <input type="text" id="req_purpose" placeholder="e.g. For Amy's House children weekend meals & hygiene" class="w-full p-2 border rounded-lg text-sm outline-none">
+                    <input type="text" id="req_purpose" placeholder="e.g. Term 1 stationery & textbooks" class="w-full p-2 border rounded-lg text-sm outline-none">
                 </div>
 
                 <div class="flex justify-end space-x-2 pt-3 border-t">
                     <button type="button" onclick="document.getElementById('modal-raise-request').classList.add('hidden')" class="px-3 py-2 border rounded-lg hover:bg-gray-100">Cancel</button>
-                    <button type="submit" class="px-4 py-2 bg-[#0b3b2c] text-white rounded-lg font-semibold hover:bg-[#07281c]">Submit Requisition</button>
+                    <button type="submit" class="px-4 py-2 bg-[#0b3b2c] text-white rounded-lg font-semibold hover:bg-[#07281c]">Submit Request</button>
                 </div>
             </form>
         </div>
@@ -993,13 +1025,17 @@
         </div>
     </div>
 
-    <!-- Donor Modal -->
+    <!-- Donor Modal (Isolated to Dept; Admin picks Dept) -->
     <div id="modal-donor-editor" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl">
-            <h3 id="modal-donor-title" class="text-base font-bold text-[#0b3b2c] mb-1">Register New Donor</h3>
+            <h3 id="modal-donor-title" class="text-base font-bold text-[#0b3b2c] mb-1">Register Department Donor</h3>
             <p class="text-xs text-gray-500 mb-4">Permanent donor code will be generated automatically</p>
             <form id="form-donor-editor" class="space-y-3 text-xs">
                 <input type="hidden" id="edit_donor_id">
+                <div>
+                    <label class="block font-semibold mb-1">Owning Department</label>
+                    <select id="donor_dept_id" required class="w-full p-2 border rounded-lg text-sm bg-gray-50 outline-none"></select>
+                </div>
                 <div>
                     <label class="block font-semibold mb-1">Donor Full Name</label>
                     <input type="text" id="donor_full_name" required placeholder="e.g. St. Andrew's Turi" class="w-full p-2 border rounded-lg text-sm outline-none">
@@ -1024,7 +1060,7 @@
     <div id="modal-my-profile" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl">
             <h3 class="text-base font-bold text-[#0b3b2c] mb-1">Update Operator Name</h3>
-            <p class="text-xs text-gray-500 mb-4">Edit your assigned staff name</p>
+            <p class="text-xs text-gray-500 mb-4">Edit your assigned staff name for the audit trail</p>
             <form id="form-my-profile" class="space-y-3 text-xs">
                 <div>
                     <label class="block font-semibold mb-1">Staff Name</label>
@@ -1042,30 +1078,38 @@
         </div>
     </div>
 
-    <!-- New Item Modal -->
+    <!-- New Item Modal (With Item Nature & Dept Scope) -->
     <div id="modal-new-item" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <h3 class="text-base font-bold text-[#0b3b2c] mb-1">Create New Item</h3>
-            <p class="text-xs text-gray-500 mb-4">Add a new commodity to the standard master catalogue</p>
+            <h3 class="text-base font-bold text-[#0b3b2c] mb-1">Create New Catalog Item</h3>
+            <p class="text-xs text-gray-500 mb-4">Choose item nature (Note: Durable Assets like TVs go in the Asset Register tab)</p>
             <form id="form-create-item" class="space-y-3 text-xs">
                 <div>
                     <label class="block font-semibold mb-1">Item Name</label>
-                    <input type="text" id="new_item_name" required placeholder="e.g. Green Grams" class="w-full p-2 border rounded-lg text-sm outline-none">
+                    <input type="text" id="new_item_name" required placeholder="e.g. Green Grams, Primary Math Grade 5" class="w-full p-2 border rounded-lg text-sm outline-none">
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block font-semibold mb-1">Unit of Measure</label>
-                        <input type="text" id="new_item_unit" required placeholder="e.g. KG, L, Pieces" class="w-full p-2 border rounded-lg text-sm outline-none">
+                        <input type="text" id="new_item_unit" required placeholder="e.g. KG, L, Pieces, Copies" class="w-full p-2 border rounded-lg text-sm outline-none">
                     </div>
                     <div>
                         <label class="block font-semibold mb-1">Category</label>
                         <select id="new_item_category" class="w-full p-2 border rounded-lg text-sm bg-gray-50 outline-none">
                             <option value="Food">Food</option>
                             <option value="Non-Food">Non-Food</option>
-                            <option value="Stationery">Stationery</option>
+                            <option value="Stationery">Stationery & Books</option>
                             <option value="Farm Produce">Farm Produce</option>
                         </select>
                     </div>
+                </div>
+                <div>
+                    <label class="block font-semibold mb-1">Item Nature (Controls Form Fields)</label>
+                    <select id="new_item_nature" class="w-full p-2 border rounded-lg text-sm bg-gray-50 outline-none">
+                        <option value="perishable">Perishable Food / Produce (Tracks Expiry Date)</option>
+                        <option value="non_perishable">Non-Perishable Consumable (Soap, Pens, Supplies)</option>
+                        <option value="book">Book / Publication (Tracks Genre & Catalog Code)</option>
+                    </select>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
@@ -1073,13 +1117,16 @@
                         <input type="number" id="new_item_reorder" step="1" value="10" class="w-full p-2 border rounded-lg text-sm outline-none">
                     </div>
                     <div>
-                        <label class="block font-semibold mb-1">Unit Price / Cost (KES)</label>
+                        <label class="block font-semibold mb-1">Standard Price (KES)</label>
                         <input type="number" id="new_item_cost" step="0.01" value="100" class="w-full p-2 border rounded-lg text-sm outline-none">
                     </div>
                 </div>
-                <div class="flex items-center space-x-2 pt-1">
-                    <input type="checkbox" id="new_item_perishable" class="rounded text-[#0b3b2c]">
-                    <label for="new_item_perishable" class="text-gray-700 font-medium">Is this item perishable? (Requires expiry tracking)</label>
+                <div>
+                    <label class="block font-semibold mb-1">Catalog Visibility</label>
+                    <select id="new_item_scope" class="w-full p-2 border rounded-lg text-sm bg-gray-50 outline-none">
+                        <option value="SHARED">Shared Standard Catalog (All Depts share price; balances stay isolated)</option>
+                        <option value="DEPT">This Department Only (Best for Books or specialized items)</option>
+                    </select>
                 </div>
                 <div class="flex justify-end space-x-2 pt-3 border-t">
                     <button type="button" id="btn-cancel-item-modal" class="px-3 py-2 border rounded-lg hover:bg-gray-100">Cancel</button>
@@ -1089,15 +1136,15 @@
         </div>
     </div>
 
-    <!-- New Asset Modal (With Guaranteed Unique Serial/Tag Verification) -->
+    <!-- New Asset Modal -->
     <div id="modal-new-asset" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
             <h3 class="text-base font-bold text-[#0b3b2c] mb-1">Record Durable Asset</h3>
-            <p class="text-xs text-gray-500 mb-4">Track durable items like laptops, machines, or furniture by unique serial</p>
+            <p class="text-xs text-gray-500 mb-4">Track durable items like TVs, laptops, machines, or furniture by unique serial</p>
             <form id="form-create-asset" class="space-y-3 text-xs">
                 <div>
                     <label class="block font-semibold mb-1">Asset Description</label>
-                    <input type="text" id="asset_name" required placeholder="e.g. HP Laptop ProBook, Shaving Machine" class="w-full p-2 border rounded-lg text-sm outline-none">
+                    <input type="text" id="asset_name" required placeholder="e.g. Samsung TV 43-inch, HP Laptop, Shaving Machine" class="w-full p-2 border rounded-lg text-sm outline-none">
                 </div>
                 <div>
                     <div class="flex justify-between items-center mb-1">
@@ -1137,7 +1184,7 @@
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block font-semibold mb-1">Storage Location in Department</label>
-                        <input type="text" id="asset_location" required placeholder="e.g. Store Room / IT Desk" class="w-full p-2 border rounded-lg text-sm outline-none">
+                        <input type="text" id="asset_location" required placeholder="e.g. Store Room / Library" class="w-full p-2 border rounded-lg text-sm outline-none">
                     </div>
                     <div>
                         <label class="block font-semibold mb-1">Responsible Officer / Custodian</label>
@@ -1156,7 +1203,7 @@
     <div id="modal-new-staff" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden">
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
             <h3 class="text-base font-bold text-[#0b3b2c] mb-1">Create Staff Account</h3>
-            <p class="text-xs text-gray-500 mb-4">Assign an operator and login credentials to a department</p>
+            <p class="text-xs text-gray-500 mb-4">Assign an operator to a department</p>
             <form id="form-create-staff" class="space-y-3 text-xs">
                 <div>
                     <label class="block font-semibold mb-1">Staff Full Name</label>
@@ -1171,13 +1218,12 @@
                         <label class="block font-semibold mb-1">System Role</label>
                         <select id="new_staff_role" required class="w-full p-2 border rounded-lg text-sm bg-gray-50 outline-none">
                             <option value="Department Officer">Department Officer</option>
-                            <option value="Storekeeper">Storekeeper</option>
                             <option value="Executive Admin">Executive Admin</option>
                         </select>
                     </div>
                 </div>
                 <div>
-                    <label class="block font-semibold mb-1">Staff Email / Login Identifier</label>
+                    <label class="block font-semibold mb-1">Internal Login Identifier</label>
                     <input type="email" id="new_staff_email" required placeholder="e.g. ah001@amyshouse.org" class="w-full p-2 border rounded-lg text-sm outline-none">
                 </div>
                 <div class="flex justify-end space-x-2 pt-3 border-t">
@@ -1208,7 +1254,6 @@
                         <label class="block font-semibold mb-1">System Role</label>
                         <select id="edit_staff_role" class="w-full p-2 border rounded-lg text-sm bg-gray-50 outline-none">
                             <option value="Executive Admin">Executive Admin</option>
-                            <option value="Storekeeper">Storekeeper</option>
                             <option value="Department Officer">Department Officer</option>
                         </select>
                     </div>

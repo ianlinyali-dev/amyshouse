@@ -207,6 +207,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         safeClick('btn-cancel-asset-modal', () => hideModal('modal-new-asset'));
         safeClick('btn-cancel-staff-modal', () => hideModal('modal-new-staff'));
         safeClick('btn-cancel-edit-staff-modal', () => hideModal('modal-edit-staff'));
+        safeClick('btn-cancel-receive-modal', () => hideModal('modal-receive-request'));
 
         safeClick('btn-toggle-multi-item', () => {
             const singleForm = document.getElementById('movement-form');
@@ -311,13 +312,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         cachedAlerts = alerts;
         panel.style.display = 'block';
 
-        const reqCount = alerts.filter(a => a.alert_type === 'REQUEST_PENDING').length;
+        const pendingReqCount = alerts.filter(a => a.alert_type === 'REQUEST_PENDING').length;
+        const approvedReqCount = alerts.filter(a => a.alert_type === 'REQUEST_APPROVED').length;
         const expiredCount = alerts.filter(a => a.alert_type === 'EXPIRED').length;
         const soonCount = alerts.filter(a => a.alert_type === 'EXPIRING_SOON').length;
         const lowCount = alerts.filter(a => a.alert_type === 'LOW_STOCK').length;
 
         pillsContainer.innerHTML = `
-            ${reqCount > 0 ? `<span class="bg-blue-600 text-white font-bold px-2 py-0.5 rounded-full">🔔 ${reqCount} Request${reqCount > 1 ? 's' : ''}</span>` : ''}
+            ${pendingReqCount > 0 ? `<span class="bg-blue-600 text-white font-bold px-2 py-0.5 rounded-full">🔔 ${pendingReqCount} Pending Request${pendingReqCount > 1 ? 's' : ''}</span>` : ''}
+            ${approvedReqCount > 0 ? `<span class="bg-emerald-600 text-white font-bold px-2 py-0.5 rounded-full">📦 ${approvedReqCount} Approved (Receive)</span>` : ''}
             ${expiredCount > 0 ? `<span class="bg-red-600 text-white font-bold px-2 py-0.5 rounded-full">🔴 ${expiredCount} Expired</span>` : ''}
             ${soonCount > 0 ? `<span class="bg-amber-100 text-amber-900 border border-amber-300 font-semibold px-2 py-0.5 rounded-full">🟡 ${soonCount} Expiring Soon</span>` : ''}
             ${lowCount > 0 ? `<span class="bg-orange-100 text-orange-900 border border-orange-300 font-semibold px-2 py-0.5 rounded-full">🟠 ${lowCount} Low / Out</span>` : ''}
@@ -340,7 +343,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         container.innerHTML = list.map(a => {
-            const isReq = a.alert_type === 'REQUEST_PENDING';
+            const isReqPending = a.alert_type === 'REQUEST_PENDING';
+            const isReqApproved = a.alert_type === 'REQUEST_APPROVED';
             const isExpired = a.alert_type === 'EXPIRED';
             const isLow = a.alert_type === 'LOW_STOCK';
 
@@ -348,7 +352,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 <div class="py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2">
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="px-2 py-0.5 rounded text-[10px] font-bold ${
-                            isReq ? 'bg-blue-600 text-white' :
+                            isReqPending ? 'bg-blue-600 text-white' :
+                            isReqApproved ? 'bg-emerald-600 text-white' :
                             isExpired ? 'bg-red-600 text-white' :
                             isLow ? 'bg-orange-100 text-orange-900' :
                             'bg-amber-100 text-amber-900'
@@ -360,8 +365,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <span class="text-xs text-gray-600">${a.alert_message}</span>
                     </div>
                     <div>
-                        ${isReq ?
-                            `<button onclick="window.viewRequisitionsTab()" class="text-xs font-semibold px-2.5 py-1 rounded bg-blue-700 hover:bg-blue-800 text-white">Review Request</button>` :
+                        ${isReqPending ?
+                            `<button onclick="window.viewRequisitionsTab('Pending')" class="text-xs font-semibold px-2.5 py-1 rounded bg-blue-700 hover:bg-blue-800 text-white">Review Request</button>` :
+                            isReqApproved ?
+                            `<button onclick="window.viewRequisitionsTab('Approved')" class="text-xs font-semibold px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-800 text-white">Receive Delivery</button>` :
                             `<button onclick="window.handleActionCentreAlert('${a.item_id}', '${a.dept_code}', '${isExpired ? 'Spoilage or Loss' : isLow ? 'Purchase' : 'Department Consumption'}')" class="text-xs font-semibold px-2.5 py-1 rounded transition ${isExpired ? 'bg-red-700 hover:bg-red-800 text-white' : 'bg-[#0b3b2c] hover:bg-[#07281c] text-white'}">
                                 ${isExpired ? 'Write off Spoilage' : isLow ? 'Restock / Purchase' : 'Use First (FIFO)'}
                             </button>`
@@ -372,7 +379,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).join('');
     }
 
-    window.viewRequisitionsTab = () => {
+    window.viewRequisitionsTab = (statusFilter = 'ALL') => {
+        const sel = document.getElementById('filter-requests-status');
+        if (sel) sel.value = statusFilter;
         document.querySelector('[data-tab="tab-requests"]').click();
     };
 
@@ -550,7 +559,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         itemIdInput.value = matched.id;
 
-        // Always auto-fill price unconditionally when a new item is selected
         const price = Number(matched.last_purchase_price || matched.standard_cost || 0);
         hint.textContent = `Standard: KES ${price}`;
         priceInput.value = price;
@@ -650,7 +658,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // --------------------------------------------------------------------------
-    // 7. RECORD SINGLE STOCK MOVEMENT (ISOLATED PER DEPARTMENT)
+    // 7. RECORD SINGLE STOCK MOVEMENT
     // --------------------------------------------------------------------------
     document.getElementById('movement-form').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -759,7 +767,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     // --------------------------------------------------------------------------
-    // 8. MULTI-ITEM BATCH ENTRY (ISOLATED PER DEPARTMENT)
+    // 8. MULTI-ITEM BATCH ENTRY
     // --------------------------------------------------------------------------
     function addBatchRow() {
         const tbody = document.getElementById('batch-items-table-body');
@@ -892,7 +900,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     // --------------------------------------------------------------------------
-    // 9. PROCUREMENT REQUESTS PIPELINE (DEPARTMENT -> ADMIN PURCHASE APPROVAL)
+    // 9. 3-STEP PROCUREMENT REQUESTS (PENDING -> APPROVED -> FULFILLED)
     // --------------------------------------------------------------------------
     document.getElementById('form-raise-request').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -935,10 +943,21 @@ document.addEventListener('DOMContentLoaded', async () => {
             quantity_requested: item.quantity_requested
         }));
 
-        await supabase.from('stock_request_items').insert(itemPayloads);
+        const { error: itemErr } = await supabase.from('stock_request_items').insert(itemPayloads);
+        if (itemErr) return alert('Error saving requested items: ' + itemErr.message);
 
-        alert(`Procurement Request ${requestRec.request_code || ''} submitted for Admin review!`);
+        alert(`Procurement Request ${requestRec.request_code || ''} sent to Admin (Dorothy) for approval!`);
         document.getElementById('form-raise-request').reset();
+        document.getElementById('req-items-container').innerHTML = `
+            <div class="grid grid-cols-3 gap-2 req-item-row">
+                <div class="col-span-2">
+                    <input list="items-datalist" placeholder="Select Item..." class="w-full p-1.5 border rounded text-xs req-item-input">
+                </div>
+                <div>
+                    <input type="number" step="0.1" min="0.1" placeholder="Quantity" class="w-full p-1.5 border rounded text-xs req-item-qty">
+                </div>
+            </div>
+        `;
         hideModal('modal-raise-request');
         loadRequisitions();
         loadActionCentre();
@@ -966,20 +985,27 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderRequisitionsTable() {
         const tbody = document.getElementById('requests-table-body');
         const deptFilter = document.getElementById('filter-requests-dept')?.value || 'ALL';
-        const list = (deptFilter === 'ALL')
-            ? cachedRequests
-            : cachedRequests.filter(r => r.departments?.dept_code === deptFilter);
+        const statusFilter = document.getElementById('filter-requests-status')?.value || 'ALL';
+
+        const list = cachedRequests.filter(r => {
+            const matchDept = deptFilter === 'ALL' || r.departments?.dept_code === deptFilter;
+            const matchStatus = statusFilter === 'ALL' || r.status === statusFilter;
+            return matchDept && matchStatus;
+        });
 
         if (!list.length) {
-            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-400">No procurement requests submitted yet.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="p-6 text-center text-gray-400">No procurement requests match filters.</td></tr>';
             return;
         }
 
-        const canManage = currentUserDeptCode === 'AD001';
+        const isAdmin = currentUserDeptCode === 'AD001';
 
         tbody.innerHTML = list.map(r => {
             const isPending = r.status === 'Pending';
+            const isApproved = r.status === 'Approved';
             const itemsList = (r.stock_request_items || []).map(it => `• ${it.items?.name || 'Item'}: <strong>${it.quantity_requested} ${it.items?.unit || ''}</strong>`).join('<br>');
+            const purposeHtml = r.purpose ? `<span class="block text-[11px] text-gray-500 mt-0.5 italic">"${r.purpose}"</span>` : '';
+            const approvedInfo = r.approved_by_name ? `<span class="block text-[10px] text-emerald-700 mt-0.5">Approved by ${r.approved_by_name}</span>` : '';
 
             return `
                 <tr class="hover:bg-gray-50 border-b">
@@ -992,19 +1018,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                             ${r.urgency}
                         </span>
                     </td>
-                    <td class="p-2.5 text-xs">${itemsList}</td>
+                    <td class="p-2.5 text-xs">${itemsList}${purposeHtml}</td>
                     <td class="p-2.5">
                         <span class="px-2 py-0.5 rounded text-xs font-semibold ${
                             r.status === 'Fulfilled' ? 'bg-green-100 text-green-800' :
-                            r.status === 'Pending' ? 'bg-amber-100 text-amber-800 font-bold' : 'bg-gray-100 text-gray-600'
+                            isApproved ? 'bg-blue-100 text-blue-800 font-bold' :
+                            isPending ? 'bg-amber-100 text-amber-800 font-bold' : 'bg-gray-100 text-gray-600'
                         }">
-                            ${r.status}
+                            ${isApproved ? 'Approved (Awaiting Delivery)' : r.status}
                         </span>
+                        ${approvedInfo}
                     </td>
-                    <td class="p-2.5 text-right space-x-1">
-                        ${canManage && isPending ? `
-                            <button onclick="window.fulfillRequisition('${r.id}')" class="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-2.5 py-1 rounded">Approve & Purchase In</button>
+                    <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
+                        ${isAdmin && isPending ? `
+                            <button onclick="window.approveRequisition('${r.id}')" class="text-xs bg-blue-700 hover:bg-blue-800 text-white font-bold px-2.5 py-1 rounded">✓ Approve</button>
+                            <button onclick="window.openReceiveModal('${r.id}', true)" class="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-2.5 py-1 rounded">Approve & Receive</button>
                             <button onclick="window.declineRequisition('${r.id}')" class="text-xs bg-gray-200 hover:bg-gray-300 text-gray-700 px-2 py-1 rounded">Decline</button>
+                        ` : isApproved ? `
+                            <button onclick="window.openReceiveModal('${r.id}', false)" class="text-xs bg-[#0b3b2c] hover:bg-[#07281c] text-white font-bold px-3 py-1 rounded shadow">📦 Receive Delivery</button>
                         ` : '<span class="text-gray-400 text-xs">—</span>'}
                     </td>
                 </tr>
@@ -1012,54 +1043,137 @@ document.addEventListener('DOMContentLoaded', async () => {
         }).join('');
     }
 
-    window.fulfillRequisition = async (reqId) => {
+    // Step 2 (Admin Only): Approve permission/budget without adding phantom stock yet
+    window.approveRequisition = async (reqId) => {
         if (currentUserDeptCode !== 'AD001') return;
         const req = cachedRequests.find(r => r.id === reqId);
         if (!req) return;
 
-        if (!confirm(`Approve request ${req.request_code || ''} and record Purchase inflow directly into ${req.departments?.name}?`)) {
+        if (!confirm(`Approve ${req.request_code || 'this request'} for ${req.departments?.name}? (Stock will be added once physical delivery is received).`)) {
             return;
         }
 
-        const movementsToInsert = (req.stock_request_items || []).map(it => {
-            const unitPrice = Number(it.items?.last_purchase_price || it.items?.standard_cost || 0);
-            return {
-                item_id: it.item_id,
-                department_id: req.requesting_dept_id,
-                movement_type: 'Purchase',
-                direction: 'In',
-                quantity: it.quantity_requested,
-                unit_price: unitPrice,
-                total_cost: unitPrice * it.quantity_requested,
-                recipient_name: req.requested_by_name,
-                reason: `Approved Procurement (${req.request_code || ''}) [${req.urgency}]`,
-                performed_by_name: currentUserName,
-                performed_by_email: currentUserEmail,
-                performed_by_dept: currentUserDeptCode
-            };
-        });
+        const { error } = await supabase.from('stock_requests').update({
+            status: 'Approved',
+            approved_by_name: currentUserName,
+            approved_at: new Date().toISOString()
+        }).eq('id', reqId);
 
-        const { error: moveErr } = await supabase.from('stock_movements').insert(movementsToInsert);
-        if (moveErr) {
-            alert('Error recording approved purchase: ' + moveErr.message);
+        if (error) {
+            alert('Error approving request: ' + error.message);
             return;
         }
 
-        await supabase.from('stock_requests').update({ status: 'Fulfilled' }).eq('id', reqId);
-
-        alert(`Request ${req.request_code || ''} fulfilled! Stock added to ${req.departments?.name}.`);
+        alert(`${req.request_code || 'Request'} approved! ${req.departments?.name} can now click "Receive Delivery" when the items arrive.`);
         loadRequisitions();
         loadActionCentre();
-        refreshAllViews();
     };
 
     window.declineRequisition = async (reqId) => {
         if (currentUserDeptCode !== 'AD001') return;
         if (!confirm('Decline this request?')) return;
-        await supabase.from('stock_requests').update({ status: 'Declined' }).eq('id', reqId);
+        const { error } = await supabase.from('stock_requests').update({ status: 'Declined' }).eq('id', reqId);
+        if (error) alert('Error declining request: ' + error.message);
         loadRequisitions();
         loadActionCentre();
     };
+
+    // Step 3 (Department OR Admin): Open Receive Delivery Modal to confirm actual qty & receipt KES
+    window.openReceiveModal = (reqId, isAdminAutoApprove) => {
+        const req = cachedRequests.find(r => r.id === reqId);
+        if (!req) return;
+
+        const form = document.getElementById('form-receive-request');
+        form.dataset.autoApprove = isAdminAutoApprove ? '1' : '0';
+        document.getElementById('receive_req_id').value = req.id;
+        document.getElementById('receive_req_header').textContent = `${req.request_code || ''} · ${req.departments?.name || ''} · Requested by ${req.requested_by_name}`;
+        document.getElementById('receive_notes').value = '';
+
+        const container = document.getElementById('receive-items-container');
+        container.innerHTML = (req.stock_request_items || []).map(it => {
+            const stdPrice = Number(it.items?.last_purchase_price || it.items?.standard_cost || 0);
+            return `
+                <tr class="receive-row" data-item-id="${it.item_id}">
+                    <td class="p-2 font-semibold text-gray-900">${it.items?.name || 'Item'} <span class="text-gray-400 font-normal">(${it.items?.unit || ''})</span></td>
+                    <td class="p-2">
+                        <input type="number" step="0.01" min="0" value="${it.quantity_requested}" required class="w-full p-1.5 border rounded text-xs font-mono receive-qty">
+                    </td>
+                    <td class="p-2">
+                        <input type="number" step="0.01" min="0" value="${stdPrice}" required class="w-full p-1.5 border rounded text-xs font-mono receive-price">
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        showModal('modal-receive-request');
+    };
+
+    document.getElementById('form-receive-request').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const reqId = document.getElementById('receive_req_id').value;
+        const req = cachedRequests.find(r => r.id === reqId);
+        if (!req) return;
+
+        const notes = document.getElementById('receive_notes').value.trim();
+        const isAdminAutoApprove = e.target.dataset.autoApprove === '1';
+        const rows = document.querySelectorAll('.receive-row');
+        const movementsToInsert = [];
+
+        rows.forEach(row => {
+            const itemId = toValidUUID(row.dataset.itemId);
+            const qty = parseFloat(row.querySelector('.receive-qty').value);
+            const unitPrice = parseFloat(row.querySelector('.receive-price').value) || 0;
+            if (itemId && qty > 0) {
+                movementsToInsert.push({
+                    item_id: itemId,
+                    department_id: req.requesting_dept_id,
+                    movement_type: 'Purchase',
+                    direction: 'In',
+                    quantity: qty,
+                    unit_price: unitPrice,
+                    total_cost: unitPrice * qty,
+                    recipient_name: currentUserName,
+                    reason: `Procurement Delivery (${req.request_code || ''}) [${req.urgency}]${notes ? ' · ' + notes : ''}`,
+                    performed_by_name: currentUserName,
+                    performed_by_email: currentUserEmail,
+                    performed_by_dept: currentUserDeptCode
+                });
+            }
+        });
+
+        if (!movementsToInsert.length) {
+            alert('Please enter at least one received quantity greater than 0.');
+            return;
+        }
+
+        const btn = document.getElementById('btn-confirm-receive');
+        btn.disabled = true;
+        btn.textContent = 'Recording Receipt...';
+
+        try {
+            const { error: moveErr } = await supabase.from('stock_movements').insert(movementsToInsert);
+            if (moveErr) throw moveErr;
+
+            const updatePayload = { status: 'Fulfilled' };
+            if (isAdminAutoApprove) {
+                updatePayload.approved_by_name = currentUserName;
+                updatePayload.approved_at = new Date().toISOString();
+            }
+
+            const { error: updErr } = await supabase.from('stock_requests').update(updatePayload).eq('id', reqId);
+            if (updErr) throw updErr;
+
+            alert(`Delivery confirmed! Stock added to ${req.departments?.name} and request marked Fulfilled.`);
+            hideModal('modal-receive-request');
+            await loadMasterMetadata();
+            refreshAllViews();
+        } catch (err) {
+            alert('Error confirming delivery: ' + err.message);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Confirm Delivery & Add Stock';
+        }
+    });
 
     // --------------------------------------------------------------------------
     // 10. ASSET REGISTER (ISOLATED PER DEPARTMENT; ADMIN SEES ALL)
@@ -2004,8 +2118,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         const repDept = document.getElementById('filter-replenish-dept');
         if (repDept) repDept.addEventListener('change', loadReplenishmentList);
 
-        const reqDept = document.getElementById('filter-requests-dept');
-        if (reqDept) reqDept.addEventListener('change', renderRequisitionsTable);
+        ['filter-requests-dept', 'filter-requests-status'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('change', renderRequisitionsTable);
+        });
     }
 
     function refreshAllViews() {

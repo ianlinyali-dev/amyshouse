@@ -1,4 +1,4 @@
-const CACHE_NAME = 'amys-house-v11'; 
+const CACHE_NAME = 'amys-house-v12'; 
 const ASSETS = [
   './',
   './index.html',
